@@ -1,4 +1,4 @@
-WOL TOOLKIT 1.2
+WOL TOOLKIT 1.3
 ===============
 
 Cel
@@ -72,7 +72,7 @@ erdemes a kulonbozo interfeszeket vesszovel elvalasztani.
 
 Csomagold ki, majd:
 
-  cd wol-toolkit-1.2
+  cd wol-toolkit-1.3
   sudo ./install.sh
 
 DietPi / Debian / Linux Mint alatt ajanlott WOL backend:
@@ -110,10 +110,30 @@ Mukodes:
   3. tartos Ethernet MAC: /etc/hosts megjegyzes parser;
   4. ha az aktualis es a tarolt MAC elter, a script NEM kuld WOL-t;
   5. ha neighbour/ARP cache-ben nincs MAC, a tarolt Ethernet MAC-et hasznalja;
-  6. magic packet kuldese wakeonlan/wakelan/etherwake segitsegevel.
+  6. a cel IP alapjan, ha lehet, meghatarozza a kimeneti interfeszt;
+  7. az interfesz IPv4 broadcast cimet is felderiti;
+  8. a magic packetet ketszer kuldi el;
+  9. wakeonlan eseten a helyi broadcast mellett tartalekkent a
+     255.255.255.255:9 limited broadcastot is hasznalja, ha a ket cim elter;
+ 10. etherwake eseten, ha ismert, explicit megadja a kimeneti interfeszt.
 
 
-4. BASH COMPLETION
+4. DEBUG MOD
+-------------
+
+Reszletes halozati diagnosztika egy ebreszteshez:
+
+  wol --debug napsugar
+
+A normal adatok mellett kiirja a felismert kimeneti interfeszt, broadcast
+cimet es a hasznalt WOL backend nevet.
+
+Fontos: a "Magic packet elkuldve" azt jelenti, hogy a kuldo program
+sikeresen lefutott. Ez onmagaban nem bizonyitja, hogy a tavoli gep mar
+felebredt.
+
+
+5. BASH COMPLETION
 ------------------
 
 Ha letezik /etc/bash_completion.d, a telepito felrakja a kiegeszitest.
@@ -136,7 +156,7 @@ Az aktualis Bash shellben kezzel betoltheto:
   . /etc/bash_completion.d/wol
 
 
-5. HORDOZHATOSAG
+6. HORDOZHATOSAG
 ----------------
 
 A fo wol script nem hasznal Bash-specifikus szintaxist.
@@ -165,7 +185,7 @@ capture array-t vagy ignorecase opciot; a kis/nagybetu-fuggetlenseget a
 tolower() biztosítja.
 
 
-6. ELTAVOLITAS
+7. ELTAVOLITAS
 --------------
 
   sudo ./uninstall.sh
@@ -173,7 +193,7 @@ tolower() biztosítja.
 Az eltavolito az /etc/hosts fajlt nem modositja.
 
 
-7. MAC-ELTERES ELLENORZES
+8. MAC-ELTERES ELLENORZES
 -------------------------
 
 Ha a kernel neighbour/ARP tablajaban levo aktualis MAC nem egyezik az
@@ -183,7 +203,7 @@ el a magic packetet.
 Ez segit eszrevenni egy elavult vagy hibas IP/MAC hozzarendelest.
 
 
-8. VALTOZASOK
+9. VALTOZASOK
 ------------------------------
 
 1.0:
@@ -201,3 +221,13 @@ Ez segit eszrevenni egy elavult vagy hibas IP/MAC hozzarendelest.
   A completion a `wol --complete` kimenetet hasznalja, amely csak hostneveket
   ad vissza. Ez megszunteti annak lehetoseget, hogy a completion veletlenul
   MAC-cimeket ajanljon fel.
+
+
+1.3:
+  A WOL kuldes cel-IP-t is kap, igy fel tudja deriteni a kimeneti interfeszt.
+  Az IPv4 broadcast cim automatikusan meghatarozhato az `ip` paranccsal.
+  A magic packet ketszer megy ki a megbizhatosag javitasara.
+  wakeonlan eseten a konkret broadcast utan limited-broadcast fallback is van.
+  etherwake eseten az interfesz explicit megadhato.
+  Uj `wol --debug gepnev` diagnosztikai mod kerult bele.
+  A sikeres kuldes es a tenyleges felebredes megfogalmazasa kulonvalik.

@@ -1,4 +1,4 @@
-# Bash completion a WOL Toolkit 1.2-hoz.
+# Bash completion a WOL Toolkit 1.3-hoz.
 # A gepnev-listat maga a wol program allitja elo, igy a fo program es a
 # TAB-kiegeszites mindig ugyanazt az /etc/hosts parser-logikat hasznalja.
 
