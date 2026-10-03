@@ -1,4 +1,4 @@
-WOL TOOLKIT 1.1
+WOL TOOLKIT 1.2
 ===============
 
 Cel
@@ -72,7 +72,7 @@ erdemes a kulonbozo interfeszeket vesszovel elvalasztani.
 
 Csomagold ki, majd:
 
-  cd wol-toolkit-1.1
+  cd wol-toolkit-1.2
   sudo ./install.sh
 
 DietPi / Debian / Linux Mint alatt ajanlott WOL backend:
@@ -125,9 +125,11 @@ kiegeszulhet erre:
 
   wol napsugar
 
-A completion UGYANAZT a MAC-felismeresi logikat hasznalja, mint a fo wol
-program: csak olyan hostot ajanl fel, amelynek legalabb egy nem wifi:-vel
-jelolt MAC-cime van.
+A completion nem tartalmaz kulon MAC-parsert. A gepnev-listat maga a fo
+program adja a rejtett `wol --complete` interfeszen keresztul. Emiatt a fo
+program es a TAB-kiegeszites biztosan ugyanazt a parser-logikat hasznalja.
+Csak olyan hostot ajanl fel, amelynek legalabb egy nem wifi:-vel jelolt
+MAC-cime van.
 
 Az aktualis Bash shellben kezzel betoltheto:
 
@@ -181,7 +183,7 @@ el a magic packetet.
 Ez segit eszrevenni egy elavult vagy hibas IP/MAC hozzarendelest.
 
 
-8. VALTOZASOK AZ 1.0-HOZ KEPES
+8. VALTOZASOK
 ------------------------------
 
 1.0:
@@ -192,3 +194,10 @@ Ez segit eszrevenni egy elavult vagy hibas IP/MAC hozzarendelest.
   Minden MAC Ethernet MAC, kiveve ha kozvetlenul elotte whitespace-tolerans,
   kis/nagybetu-fuggetlen wifi: jeloles all.
   A fo program es a Bash completion ugyanazt a szabalylogikat koveti.
+
+
+1.2:
+  A Bash completion parser-duplikacioja megszunt.
+  A completion a `wol --complete` kimenetet hasznalja, amely csak hostneveket
+  ad vissza. Ez megszunteti annak lehetoseget, hogy a completion veletlenul
+  MAC-cimeket ajanljon fel.

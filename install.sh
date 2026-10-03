@@ -29,6 +29,7 @@ echo "Telepitve: /usr/local/bin/wol"
 if [ -d /etc/bash_completion.d ]; then
     install_file "$BASE/bash_completion/wol" /etc/bash_completion.d/wol 644
     echo "Bash completion: /etc/bash_completion.d/wol"
+    echo "Aktualis Bash shellben toltsd ujra: . /etc/bash_completion.d/wol"
 else
     echo "Bash completion kihagyva: /etc/bash_completion.d nem letezik."
 fi

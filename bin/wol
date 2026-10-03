@@ -1,5 +1,5 @@
 #!/bin/sh
-# WOL Toolkit 1.1
+# WOL Toolkit 1.2
 # POSIX /bin/sh kompatibilis fo program.
 
 HOSTS_FILE="${HOSTS_FILE:-/etc/hosts}"
@@ -202,6 +202,45 @@ list_hosts()
         }
     ' "$HOSTS_FILE"
 }
+
+
+list_completion_hosts()
+{
+    awk -v mac_re="$MAC_RE" '
+        function is_wifi(prefix, p) {
+            p = tolower(prefix)
+            return (p ~ /(^|[ \t,;])wifi[ \t]*:[ \t]*$/)
+        }
+
+        /^[ \t]*#/ { next }
+        NF < 2 { next }
+
+        {
+            hash = index($0, "#")
+            if (!hash)
+                next
+
+            name = $2
+            rest = substr($0, hash + 1)
+
+            while (match(rest, mac_re)) {
+                prefix = substr(rest, 1, RSTART - 1)
+
+                if (!is_wifi(prefix)) {
+                    print name
+                    break
+                }
+
+                rest = substr(rest, RSTART + RLENGTH)
+            }
+        }
+    ' "$HOSTS_FILE"
+}
+
+if [ "$1" = "--complete" ] 2>/dev/null; then
+    list_completion_hosts
+    exit 0
+fi
 
 if [ $# -eq 0 ]; then
     list_hosts

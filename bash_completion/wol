@@ -1,48 +1,13 @@
-# Bash completion a WOL Toolkit 1.1-hez.
-# Csak olyan hostot ajanl fel, amelynek az /etc/hosts megjegyzeseben
-# talalhato legalabb egy nem "wifi:" jelolesu MAC-cim.
+# Bash completion a WOL Toolkit 1.2-hoz.
+# A gepnev-listat maga a wol program allitja elo, igy a fo program es a
+# TAB-kiegeszites mindig ugyanazt az /etc/hosts parser-logikat hasznalja.
 
 _wol_completion()
 {
     local current hosts
 
     current="${COMP_WORDS[COMP_CWORD]}"
-
-    hosts="$(
-        awk '
-            function is_wifi(prefix, p) {
-                p = tolower(prefix)
-                return (p ~ /(^|[ \t,;])wifi[ \t]*:[ \t]*$/)
-            }
-
-            BEGIN {
-                mac_re = "[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]"
-            }
-
-            /^[ \t]*#/ { next }
-            NF < 2 { next }
-
-            {
-                hash = index($0, "#")
-                if (!hash)
-                    next
-
-                name = $2
-                rest = substr($0, hash + 1)
-
-                while (match(rest, mac_re)) {
-                    prefix = substr(rest, 1, RSTART - 1)
-
-                    if (!is_wifi(prefix)) {
-                        print name
-                        break
-                    }
-
-                    rest = substr(rest, RSTART + RLENGTH)
-                }
-            }
-        ' /etc/hosts
-    )"
+    hosts="$(command wol --complete 2>/dev/null)"
 
     COMPREPLY=( $(compgen -W "$hosts" -- "$current") )
 }
