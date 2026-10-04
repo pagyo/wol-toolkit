@@ -10,6 +10,7 @@ SYSCONFDIR="$TMP_ROOT/etc"
 
 PROGRAM_VERSION=$(IFS= read -r value < "$BASE/VERSION"; printf '%s' "$value")
 PROGRAM_RELEASE=$(IFS= read -r value < "$BASE/RELEASE"; printf '%s' "$value")
+NEWER_VERSION=$(printf '%s\n' "$PROGRAM_VERSION" | awk -F. '{ print ($1 + 1) ".0.0" }')
 OLDER_RELEASE=$((PROGRAM_RELEASE - 1))
 NEWER_RELEASE=$((PROGRAM_RELEASE + 1))
 
@@ -119,7 +120,7 @@ fi
 rm -f "$PREFIX/bin/wol"
 
 WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh" >/dev/null
-printf '%s\n' "9.0" > "$PREFIX/share/wol-toolkit/VERSION"
+printf '%s\n' "$NEWER_VERSION" > "$PREFIX/share/wol-toolkit/VERSION"
 printf '%s\n' "20990101" > "$PREFIX/share/wol-toolkit/RELEASE"
 newer_output=$(WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh")
 case "$newer_output" in
