@@ -1,5 +1,5 @@
 #!/bin/sh
-# WOL Toolkit 1.3
+# WOL Toolkit
 # POSIX /bin/sh kompatibilis fo program.
 
 HOSTS_FILE="${HOSTS_FILE:-/etc/hosts}"
