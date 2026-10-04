@@ -200,9 +200,16 @@ Az alapelv: automatikusan csak olyan korábbi telepítést módosítunk vagy
 törlünk, amelyet biztonságosan WOL Toolkitként azonosítottunk. Ismeretlen
 eredetű `wol` programot az installer és az uninstaller is érintetlenül hagy.
 
-Az aktuális VERSION + RELEASE modellnél az azonos vagy újabb telepített
-kiadás no-op. Régebbi, azonosított kiadás eltávolítható és az új csomag
-telepíthető. Sérült vagy hiányzó metaadat ismeretlen telepítésnek számít.
+Az aktuális VERSION + RELEASE modellnél a metaadat önmagában nem bizonyít
+tulajdonjogot. Saját telepítésnek csak akkor tekintjük, ha a VERSION és RELEASE
+érvényes, az alkalmazáskönyvtárban megtalálható a főprogram és mindkét AWK
+modul, továbbá a felhasználói `wol` parancs pontosan a várt relatív
+`../share/wol-toolkit/bin/wol.sh` symlink.
+
+Az azonos vagy újabb, így azonosított telepített kiadás no-op. Régebbi,
+azonosított kiadás eltávolítható és az új csomag telepíthető. Sérült vagy
+hiányzó metaadat, hiányos alkalmazásstruktúra vagy eltérő symlink ismeretlen
+telepítésnek számít, ezért automatikusan nem törölhető.
 
 ### Legacy v1.0–v1.3 felismerés
 
