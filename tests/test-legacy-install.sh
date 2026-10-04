@@ -66,5 +66,29 @@ for legacy_version in 1.0 1.1 1.2 1.3; do
     fi
 done
 
+# A modified legacy file must no longer match its historical SHA-256.
+prepare_legacy "1.3"
+printf '\n# locally modified\n' >> "$PREFIX/bin/wol"
+if WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh" >/dev/null 2>&1; then
+    fail "modified legacy: installer rejects modified file"
+else
+    pass "modified legacy: installer rejects modified file"
+fi
+if grep -q "locally modified" "$PREFIX/bin/wol"; then
+    pass "modified legacy: installer leaves file untouched"
+else
+    fail "modified legacy: installer leaves file untouched"
+fi
+if WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/uninstall.sh" >/dev/null 2>&1; then
+    fail "modified legacy: uninstaller rejects modified file"
+else
+    pass "modified legacy: uninstaller rejects modified file"
+fi
+if grep -q "locally modified" "$PREFIX/bin/wol"; then
+    pass "modified legacy: uninstaller leaves file untouched"
+else
+    fail "modified legacy: uninstaller leaves file untouched"
+fi
+
 printf '\nResult: %s passed, %s failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
