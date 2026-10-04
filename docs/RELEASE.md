@@ -172,8 +172,12 @@ A csomagkészítő:
 11. létrehozza az RC-hez vagy final kiadáshoz tartozó helyi Git taget;
 12. eltávolítja az ideiglenes staging könyvtárat.
 
-A builder nem pushol. A helyi commit és tag ellenőrizhető marad, és csak
-ezután kerül kézi push-sal a távoli repositorykba.
+A builder nem pushol. A futás végén egyértelműen jelzi, hogy a RELEASE
+módosult-e és készült-e hozzá commit, valamint kiírja a létrehozott Git taget.
+A helyi commit és tag ellenőrizhető marad, és csak ezután kerül kézi push-sal
+a távoli repositorykba. A push szándékosan kézi biztonsági lépés: ha a
+kiadás ellenőrzésekor hiba derül ki, a release még nem került fel a távoli
+repositorykba.
 
 A disztribúció futtatási, telepítési és felhasználói fájlokat tartalmaz.
 A fejlesztői könyvtárak, például `.git`, `.idea`, `tests`, `docs` és
