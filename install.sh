@@ -22,6 +22,14 @@ TARGET_RELEASE=$(read_metadata_file "$BASE/RELEASE") || {
     echo "HIBA: a RELEASE fajl nem olvashato vagy ures." >&2
     exit 1
 }
+is_valid_version "$TARGET_VERSION" || {
+    echo "HIBA: ervenytelen VERSION: $TARGET_VERSION" >&2
+    exit 1
+}
+is_valid_release "$TARGET_RELEASE" || {
+    echo "HIBA: ervenytelen RELEASE: $TARGET_RELEASE" >&2
+    exit 1
+}
 
 detect_installed_wol
 
