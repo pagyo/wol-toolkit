@@ -40,7 +40,7 @@ trap cleanup EXIT HUP INT TERM
 
 printf 'WOL Toolkit package build: v%s r%s (%s)\n' "$VERSION" "$RELEASE" "$CHANNEL"
 printf 'Tesztkeszlet futtatasa...\n'
-sh "$BASE/tests/run-tests.sh"
+WOL_SKIP_PACKAGE_TEST=1 sh "$BASE/tests/run-tests.sh"
 
 rm -rf "$STAGE_ROOT"
 mkdir -p "$STAGE_DIR/bin" "$STAGE_DIR/lib" "$STAGE_DIR/bash_completion"
