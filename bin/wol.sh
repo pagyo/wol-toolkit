@@ -238,28 +238,28 @@ select_wol_mac()
 
 wake_host()
 {
-    host_name="$1"
-    ip_address=$(get_ip "$host_name")
-    [ -n "$ip_address" ] || die "ismeretlen gepnev: $host_name"
+    wake_host_name="$1"
+    wake_host_ip_address=$(get_ip "$wake_host_name")
+    [ -n "$wake_host_ip_address" ] || die "ismeretlen gepnev: $wake_host_name"
 
-    saved_mac=$(get_saved_mac "$host_name")
-    current_mac=$(get_current_mac "$ip_address")
+    wake_host_saved_mac=$(get_saved_mac "$wake_host_name")
+    wake_host_current_mac=$(get_current_mac "$wake_host_ip_address")
 
-    echo "Gep             : $host_name"
-    echo "IP-cim          : $ip_address"
-    echo "Neighbour MAC   : ${current_mac:-nincs}"
-    echo "/etc/hosts MAC  : ${saved_mac:-nincs}"
+    echo "Gep             : $wake_host_name"
+    echo "IP-cim          : $wake_host_ip_address"
+    echo "Neighbour MAC   : ${wake_host_current_mac:-nincs}"
+    echo "/etc/hosts MAC  : ${wake_host_saved_mac:-nincs}"
 
-    verify_mac_addresses "$current_mac" "$saved_mac" || return $?
+    verify_mac_addresses "$wake_host_current_mac" "$wake_host_saved_mac" || return $?
 
-    wol_mac=$(select_wol_mac "$current_mac" "$saved_mac") ||
+    wake_host_wol_mac=$(select_wol_mac "$wake_host_current_mac" "$wake_host_saved_mac") ||
         die "nem ismert Ethernet MAC-cim ehhez a gephez"
 
-    echo "WOL MAC         : $wol_mac"
+    echo "WOL MAC         : $wake_host_wol_mac"
     echo
     echo "Magic packet kuldese..."
 
-    if send_wol "$ip_address" "$wol_mac"; then
+    if send_wol "$wake_host_ip_address" "$wake_host_wol_mac"; then
         echo "Magic packet elkuldve."
     else
         die "a magic packet kuldese sikertelen"
