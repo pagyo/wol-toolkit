@@ -8,6 +8,10 @@ TMP_ROOT="${TMPDIR:-/tmp}/wol-toolkit-install-test-$$"
 PREFIX="$TMP_ROOT/usr/local"
 SYSCONFDIR="$TMP_ROOT/etc"
 
+PROGRAM_VERSION=$(IFS= read -r value < "$BASE/VERSION"; printf '%s' "$value")
+PROGRAM_RELEASE=$(IFS= read -r value < "$BASE/RELEASE"; printf '%s' "$value")
+OLDER_RELEASE=$((PROGRAM_RELEASE - 1))
+
 PASS=0
 FAIL=0
 
@@ -61,7 +65,7 @@ expect_file "install: Bash completion" "$SYSCONFDIR/bash_completion.d/wol"
 expect_symlink "install: wol command symlink" "$PREFIX/bin/wol" "../share/wol-toolkit/bin/wol.sh"
 
 installed_version=$("$PREFIX/bin/wol" --version)
-if [ "$installed_version" = "v1.3 r20261004" ]; then
+if [ "$installed_version" = "v$PROGRAM_VERSION r$PROGRAM_RELEASE" ]; then
     pass "install: version metadata is usable"
 else
     fail "install: version metadata is usable"
@@ -80,10 +84,10 @@ case "$same_output" in
     *) fail "install: same release is a no-op" ;;
 esac
 
-printf '%s\n' "20261003" > "$PREFIX/share/wol-toolkit/RELEASE"
+printf '%s\n' "$OLDER_RELEASE" > "$PREFIX/share/wol-toolkit/RELEASE"
 upgrade_output=$(WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh")
 case "$upgrade_output" in
-    *"WOL Toolkit v1.3 r20261003 eltavolitasa..."*) pass "install: older release is removed before upgrade" ;;
+    *"WOL Toolkit v$PROGRAM_VERSION r$OLDER_RELEASE eltavolitasa..."*) pass "install: older release is removed before upgrade" ;;
     *) fail "install: older release is removed before upgrade" ;;
 esac
 
@@ -155,8 +159,8 @@ for structure_case in missing-main missing-wol-awk missing-network-awk missing-l
     rm -rf "$PREFIX/share/wol-toolkit"
     rm -f "$PREFIX/bin/wol"
     mkdir -p "$PREFIX/share/wol-toolkit/bin" "$PREFIX/share/wol-toolkit/lib" "$PREFIX/bin"
-    printf '%s\n' "1.3" > "$PREFIX/share/wol-toolkit/VERSION"
-    printf '%s\n' "20261003" > "$PREFIX/share/wol-toolkit/RELEASE"
+    printf '%s\n' "$PROGRAM_VERSION" > "$PREFIX/share/wol-toolkit/VERSION"
+    printf '%s\n' "$OLDER_RELEASE" > "$PREFIX/share/wol-toolkit/RELEASE"
     cp "$BASE/bin/wol.sh" "$PREFIX/share/wol-toolkit/bin/wol.sh"
     cp "$BASE/lib/wol.awk" "$PREFIX/share/wol-toolkit/lib/wol.awk"
     cp "$BASE/lib/network.awk" "$PREFIX/share/wol-toolkit/lib/network.awk"
@@ -198,17 +202,17 @@ for broken_case in missing-version missing-release invalid-version invalid-relea
 
     case "$broken_case" in
         missing-version)
-            printf '%s\n' "20261003" > "$PREFIX/share/wol-toolkit/RELEASE"
+            printf '%s\n' "$OLDER_RELEASE" > "$PREFIX/share/wol-toolkit/RELEASE"
             ;;
         missing-release)
-            printf '%s\n' "1.3" > "$PREFIX/share/wol-toolkit/VERSION"
+            printf '%s\n' "$PROGRAM_VERSION" > "$PREFIX/share/wol-toolkit/VERSION"
             ;;
         invalid-version)
             printf '%s\n' "v1.x" > "$PREFIX/share/wol-toolkit/VERSION"
-            printf '%s\n' "20261003" > "$PREFIX/share/wol-toolkit/RELEASE"
+            printf '%s\n' "$OLDER_RELEASE" > "$PREFIX/share/wol-toolkit/RELEASE"
             ;;
         invalid-release)
-            printf '%s\n' "1.3" > "$PREFIX/share/wol-toolkit/VERSION"
+            printf '%s\n' "$PROGRAM_VERSION" > "$PREFIX/share/wol-toolkit/VERSION"
             printf '%s\n' "not-a-release" > "$PREFIX/share/wol-toolkit/RELEASE"
             ;;
     esac
