@@ -37,6 +37,7 @@ wol-toolkit/
 │   └── ...
 ├── docs/
 │   ├── DESIGN.md
+│   ├── RELEASE.md
 │   └── TODO.md
 ├── README.md
 ├── install.sh
@@ -140,7 +141,7 @@ metaadatokat a tényleges alkalmazáskönyvtárból találja meg.
 A normál, embernek szánt futás bannerrel indul:
 
 ```text
-WOL Toolkit v1.4 r20261004 - pagyo & ChatGPT
+WOL Toolkit v1.4.0 r20261004 - pagyo & ChatGPT
 ```
 
 A verzió- és release-adatok nem a shell-kódban vannak hardcode-olva, hanem a
@@ -151,7 +152,7 @@ külön `cat` vagy más külső parancsfüggőséget.
 A `wol --version` stabil, tömör gépi interfész. Kimenete kizárólag:
 
 ```text
-v1.4 r20261004
+v1.4.0 r20261004
 ```
 
 Nem ír ki bannert, nem dolgozza fel a hosts fájlt és nem végez hálózati
@@ -184,7 +185,7 @@ A backendek viselkedését fake parancsokkal izolált integrációs tesztek véd
 
 ## 7. VERSION és RELEASE
 
-A `VERSION` a program szemantikus verzióját tartalmazza, például `1.4`.
+A `VERSION` a program szemantikus verzióját tartalmazza, például `1.4.0`.
 A `RELEASE` az adott kiadás nyolc számjegyű release-azonosítója, jelenleg
 dátumformátumban, például `20261004`.
 
@@ -193,8 +194,7 @@ A VERSION ponttal elválasztott numerikus komponensekből áll; a RELEASE
 pontosan nyolc számjegy.
 
 Frissítési döntéskor először a VERSION számít. Csak azonos VERSION esetén
-hasonlítjuk össze a RELEASE értékét. Ezért például egy `1.2 r20991231`
-régebbi egy `1.3 r20261004` kiadásnál.
+hasonlítjuk össze a RELEASE értékét. Ezért például egy `1.2 r20991231`\nrégebbi egy `1.4.0 r20261004` kiadásnál.
 
 ## 8. Biztonságos telepítés, frissítés és eltávolítás
 
