@@ -21,7 +21,8 @@ A csomagkészítő automatikusan kezeli:
 - az elkészült kiadáshoz tartozó helyi Git taget.
 
 A Git push és a GitHub Release publikálása továbbra is külön, kézi kiadási
-lépés. A builder hálózati műveletet nem végez.
+lépés. A builder távoli módosítást nem végez; a release tagek állapotát
+read-only `git ls-remote` lekérdezésekkel ellenőrzi.
 
 ## 2. Programverzió: MAJOR.MINOR.PATCH
 
