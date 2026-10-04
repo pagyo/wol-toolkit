@@ -20,18 +20,38 @@ PROGRAM_BANNER="WOL Toolkit $PROGRAM_VERSION_STRING - pagyo & ChatGPT"
 PASS=0
 FAIL=0
 
+##
+# Records one successful regression assertion.
+#
+# Parameters:
+#   $1  Assertion name.
+#
 pass()
 {
     PASS=$((PASS + 1))
     printf 'PASS: %s\n' "$1"
 }
 
+##
+# Records one failed regression assertion without aborting the suite.
+#
+# Parameters:
+#   $1  Assertion name.
+#
 fail()
 {
     FAIL=$((FAIL + 1))
     printf 'FAIL: %s\n' "$1" >&2
 }
 
+##
+# Asserts exact string equality.
+#
+# Parameters:
+#   $1  Test name.
+#   $2  Expected string.
+#   $3  Actual string.
+#
 expect_eq()
 {
     name="$1"
@@ -47,6 +67,14 @@ expect_eq()
     fi
 }
 
+##
+# Asserts that a string contains an expected fragment.
+#
+# Parameters:
+#   $1  Test name.
+#   $2  String to search.
+#   $3  Required fragment.
+#
 expect_contains()
 {
     name="$1"
@@ -62,6 +90,14 @@ expect_contains()
     esac
 }
 
+##
+# Asserts that a string does not contain a forbidden fragment.
+#
+# Parameters:
+#   $1  Test name.
+#   $2  String to search.
+#   $3  Forbidden fragment.
+#
 expect_not_contains()
 {
     name="$1"
