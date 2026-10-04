@@ -48,7 +48,7 @@ fi
 
 saved_mac()
 {
-    awk -v mode=saved_mac -v name="$1" -f "$AWK_LIB" "$HOSTS"
+    awk -v mode=saved_mac -v host_name="$1" -f "$AWK_LIB" "$HOSTS"
 }
 
 complete()
