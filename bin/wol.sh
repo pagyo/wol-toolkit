@@ -186,74 +186,90 @@ list_completion_hosts()
     awk -v mode=complete -f "$AWK_LIB" "$HOSTS_FILE"
 }
 
-if [ "$1" = "--complete" ] 2>/dev/null; then
-    list_completion_hosts
-    exit 0
-fi
-
-DEBUG=0
-
-if [ "$1" = "--debug" ] 2>/dev/null; then
-    DEBUG=1
-    shift
-fi
-
-if [ $# -eq 0 ]; then
-    if [ "$DEBUG" = 1 ]; then
-        echo "Hasznalat: wol [--debug] gepnev" >&2
-        exit 1
-    fi
-    list_hosts
-    exit 0
-fi
-
-if [ $# -ne 1 ]; then
+print_usage()
+{
     echo "Hasznalat:"
     echo "  wol gepnev"
     echo "  wol --debug gepnev"
     echo "  wol"
-    exit 1
-fi
+}
 
-HOST="$1"
-IP=$(get_ip "$HOST")
-[ -n "$IP" ] || die "ismeretlen gepnev: $HOST"
+wake_host()
+{
+    host_name="$1"
+    ip_address=$(get_ip "$host_name")
+    [ -n "$ip_address" ] || die "ismeretlen gepnev: $host_name"
 
-SAVED_MAC=$(get_saved_mac "$HOST")
-CURRENT_MAC=$(get_current_mac "$IP")
+    saved_mac=$(get_saved_mac "$host_name")
+    current_mac=$(get_current_mac "$ip_address")
 
-echo "Gep             : $HOST"
-echo "IP-cim          : $IP"
-echo "Neighbour MAC   : ${CURRENT_MAC:-nincs}"
-echo "/etc/hosts MAC  : ${SAVED_MAC:-nincs}"
+    echo "Gep             : $host_name"
+    echo "IP-cim          : $ip_address"
+    echo "Neighbour MAC   : ${current_mac:-nincs}"
+    echo "/etc/hosts MAC  : ${saved_mac:-nincs}"
 
-if [ -n "$CURRENT_MAC" ] && [ -n "$SAVED_MAC" ]; then
-    A=$(normalize_mac "$CURRENT_MAC")
-    B=$(normalize_mac "$SAVED_MAC")
+    if [ -n "$current_mac" ] && [ -n "$saved_mac" ]; then
+        current_mac_normalized=$(normalize_mac "$current_mac")
+        saved_mac_normalized=$(normalize_mac "$saved_mac")
 
-    if [ "$A" != "$B" ]; then
-        echo
-        echo "FIGYELEM: MAC-CIM ELTERES!"
-        echo "  neighbour : $CURRENT_MAC"
-        echo "  /etc/hosts: $SAVED_MAC"
-        echo "A WOL csomagot nem kuldom el."
-        exit 2
+        if [ "$current_mac_normalized" != "$saved_mac_normalized" ]; then
+            echo
+            echo "FIGYELEM: MAC-CIM ELTERES!"
+            echo "  neighbour : $current_mac"
+            echo "  /etc/hosts: $saved_mac"
+            echo "A WOL csomagot nem kuldom el."
+            return 2
+        fi
     fi
-fi
 
-if [ -n "$CURRENT_MAC" ]; then
-    MAC="$CURRENT_MAC"
-elif [ -n "$SAVED_MAC" ]; then
-    MAC="$SAVED_MAC"
-else
-    die "nem ismert Ethernet MAC-cim ehhez a gephez"
-fi
+    if [ -n "$current_mac" ]; then
+        wol_mac="$current_mac"
+    elif [ -n "$saved_mac" ]; then
+        wol_mac="$saved_mac"
+    else
+        die "nem ismert Ethernet MAC-cim ehhez a gephez"
+    fi
 
-echo "WOL MAC         : $MAC"
-echo
-echo "Magic packet kuldese..."
-if send_wol "$IP" "$MAC"; then
-    echo "Magic packet elkuldve."
-else
-    die "a magic packet kuldese sikertelen"
-fi
+    echo "WOL MAC         : $wol_mac"
+    echo
+    echo "Magic packet kuldese..."
+
+    if send_wol "$ip_address" "$wol_mac"; then
+        echo "Magic packet elkuldve."
+    else
+        die "a magic packet kuldese sikertelen"
+    fi
+}
+
+main()
+{
+    DEBUG=0
+
+    if [ "$1" = "--complete" ] 2>/dev/null; then
+        list_completion_hosts
+        return 0
+    fi
+
+    if [ "$1" = "--debug" ] 2>/dev/null; then
+        DEBUG=1
+        shift
+    fi
+
+    if [ $# -eq 0 ]; then
+        if [ "$DEBUG" = 1 ]; then
+            echo "Hasznalat: wol [--debug] gepnev" >&2
+            return 1
+        fi
+        list_hosts
+        return 0
+    fi
+
+    if [ $# -ne 1 ]; then
+        print_usage
+        return 1
+    fi
+
+    wake_host "$1"
+}
+
+main "$@"
