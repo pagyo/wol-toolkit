@@ -36,7 +36,9 @@ expect_eq()
     else
         fail "$name"
         printf '  expected: <%s>\n' "$expected" >&2
-        printf '  actual  : <%s>\n' "$actual" >&2
+        printf '  actual  : <%s>\expect_eq "host_ip: alias resolves" "192.0.2.12" "$(awk -v mode=host_ip -v host_name=aliasnas -f "$AWK_LIB" "$HOSTS_FILE")"
+
+n' "$actual" >&2
     fi
 }
 
@@ -44,7 +46,7 @@ expected_help=$(cat <<'EOF'
 wol.awk - WOL Toolkit hosts parser
 
 Reads WOL host information from a hosts file.
-Modes: saved_mac, list, complete
+Modes: host_ip, saved_mac, list, complete
 
 Usage:
   wol.awk -v mode=saved_mac -v host_name=HOST HOSTS_FILE
