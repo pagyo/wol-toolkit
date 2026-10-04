@@ -7,6 +7,8 @@ set -u
 BASE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WOL="$BASE/bin/wol.sh"
 HOSTS="$BASE/tests/fixtures/hosts"
+HOSTS_NO_MAC="$TMP_ROOT/hosts-no-mac"
+HOSTS_MISMATCH="$TMP_ROOT/hosts-mismatch"
 TMP_ROOT="${TMPDIR:-/tmp}/wol-toolkit-send-test-$$"
 FAKE_BIN="$TMP_ROOT/bin"
 CALLS="$TMP_ROOT/calls"
@@ -82,7 +84,8 @@ esac'
 
 run_wol()
 {
-    PATH="$FAKE_BIN" CALLS="$CALLS" HOSTS_FILE="$HOSTS" "$WOL" desktop >/dev/null 2>&1
+    test_hosts="${1:-$HOSTS}"
+    PATH="$FAKE_BIN" CALLS="$CALLS" HOSTS_FILE="$test_hosts" "$WOL" desktop >/dev/null 2>&1
 }
 
 mkdir -p "$FAKE_BIN"
@@ -129,6 +132,30 @@ reset_fakes
 run_wol
 status=$?
 expect_eq "no backend: exit status" "1" "$status"
+
+
+# No saved MAC and no neighbour MAC: sending must fail before the backend is used.
+printf '%s\n' '192.0.2.10 desktop' > "$HOSTS_NO_MAC"
+reset_fakes
+make_fake wakeonlan 'printf "wakeonlan %s\n" "$*" >> "$CALLS"'
+run_wol "$HOSTS_NO_MAC"
+status=$?
+expect_eq "no MAC: exit status" "1" "$status"
+expect_eq "no MAC: backend is not called" "" "$(cat "$CALLS")"
+
+# A live neighbour MAC that differs from /etc/hosts must block sending.
+printf '%s\n' '192.0.2.10 desktop # AA:BB:CC:DD:EE:01' > "$HOSTS_MISMATCH"
+reset_fakes
+make_fake ip 'case "$1 $2 $3" in
+"neigh show 192.0.2.10") echo "192.0.2.10 dev eth0 lladdr 11:22:33:44:55:66 REACHABLE" ;;
+"route get 192.0.2.10") echo "192.0.2.10 via 192.0.2.1 dev eth0 src 192.0.2.2" ;;
+"-4 addr show") echo "inet 192.0.2.2/24 brd 192.0.2.255 scope global eth0" ;;
+esac'
+make_fake wakeonlan 'printf "wakeonlan %s\n" "$*" >> "$CALLS"'
+run_wol "$HOSTS_MISMATCH"
+status=$?
+expect_eq "MAC mismatch: exit status" "2" "$status"
+expect_eq "MAC mismatch: backend is not called" "" "$(cat "$CALLS")"
 
 printf '\nResult: %s passed, %s failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
