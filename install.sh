@@ -36,6 +36,7 @@ install_file "$BASE/bin/wol.sh" "$BIN_DIR/wol.sh" 755
 install_file "$BASE/lib/wol.awk" "$LIB_DIR/wol.awk" 755
 install_file "$BASE/lib/network.awk" "$LIB_DIR/network.awk" 755
 install_file "$BASE/VERSION" "$APP_DIR/VERSION" 644
+install_file "$BASE/RELEASE" "$APP_DIR/RELEASE" 644
 
 rm -f "$COMMAND_LINK"
 ln -s "../share/wol-toolkit/bin/wol.sh" "$COMMAND_LINK"
