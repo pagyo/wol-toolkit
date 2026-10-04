@@ -79,7 +79,7 @@ A „Magic packet elküldve” azt jelenti, hogy a küldőprogram sikeresen lefu
 önmagában nem bizonyítja, hogy a távoli gép már felébredt.
 
 A `--version` csak a géppel is könnyen feldolgozható verzióazonosítót írja ki,
-például `v1.4 r20261004`. A normál futások bannerében ugyanez az adat jelenik
+például `v1.4.0 r20261004`. A normál futások bannerében ugyanez az adat jelenik
 meg a `VERSION` és `RELEASE` fájlból.
 
 ## Bash completion
@@ -105,20 +105,20 @@ Legalább egy WOL backend szükséges: `wakeonlan`, `etherwake` vagy `wakelan`.
 
 ## Kiadási csomag készítése
 
-A kiadási csomagot a repository gyökeréből a következő paranccsal lehet
-elkészíteni:
+A kiadási csomagot az IDEA `Build release package` Run Configurationjével
+vagy a repository gyökeréből lehet elkészíteni:
 
 ```sh
-sh scripts/build-package.sh rc1
+sh scripts/build-package.sh
 ```
 
-Az `rc1` egy release candidate jelölés. A script előbb lefuttatja a teljes
-tesztkészletet, majd a `dist/` könyvtárba készít egy telepíthető
-`tar.gz` csomagot. A végleges kiadásnál a jelölés `final`:
+A script interaktívan megkérdezi, hogy release candidate (RC) vagy végleges
+kiadás készül. Az RC sorszámát a jelenlegi VERSION-hoz tartozó Git tagekből
+határozza meg, a RELEASE értékét pedig a csomag készítésének dátumára állítja.
+A VERSION-t a fejlesztő kezeli kézzel.
 
-```sh
-sh scripts/build-package.sh final
-```
+A részletes verziózási és kiadási szabályokat a
+[docs/RELEASE.md](docs/RELEASE.md) dokumentálja.
 
 A csomag csak a futtatáshoz, telepítéshez és felhasználói dokumentációhoz
 szükséges fájlokat tartalmazza; a `.git`, `.idea`, `tests`, `docs` és
@@ -142,6 +142,6 @@ a telepítő, és az `/etc/hosts` fájlt nem módosítja.
   `wol --complete` interfész.
 - **1.3:** interfész- és broadcast-felderítés, ismételt WOL-küldés,
   limited-broadcast fallback, explicit etherwake interfész és `--debug` mód.
-- **1.4:** Clean Code refaktorálás, külön shell/AWK modulok, VERSION/RELEASE
+- **1.4.0:** Clean Code refaktorálás, külön shell/AWK modulok, VERSION/RELEASE
   metaadatok, biztonságos frissítés és eltávolítás, valamint legacy v1.0–v1.3
   telepítések SHA-256 alapú felismerése.
