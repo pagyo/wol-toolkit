@@ -33,13 +33,13 @@ calculate_sha256()
     printf '%s\n' "$TEST_HASH"
 }
 
-TEST_HASH="$LEGACY_V10_SHA256"
+TEST_HASH="$LEGACY_V1_0_SHA256"
 check_equal "legacy hash: v1.0" "1.0" "$(identify_legacy_version ignored)"
-TEST_HASH="$LEGACY_V11_SHA256"
+TEST_HASH="$LEGACY_V1_1_SHA256"
 check_equal "legacy hash: v1.1" "1.1" "$(identify_legacy_version ignored)"
-TEST_HASH="$LEGACY_V12_SHA256"
+TEST_HASH="$LEGACY_V1_2_SHA256"
 check_equal "legacy hash: v1.2" "1.2" "$(identify_legacy_version ignored)"
-TEST_HASH="$LEGACY_V13_SHA256"
+TEST_HASH="$LEGACY_V1_3_SHA256"
 check_equal "legacy hash: v1.3" "1.3" "$(identify_legacy_version ignored)"
 
 TEST_HASH="0000000000000000000000000000000000000000000000000000000000000000"
