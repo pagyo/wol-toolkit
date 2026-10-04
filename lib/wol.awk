@@ -16,9 +16,9 @@ function print_help()
     print "wol.awk - WOL Toolkit hosts parser"
     print ""
     print "Reads WOL host information from a hosts file."
-    print "Modes: saved_mac, list, complete"
+    print "Modes: host_ip, saved_mac, list, complete"
     print ""
-    print "Usage:"
+    print "Usage:"\n    print "  wol.awk -v mode=host_ip -v host_name=HOST HOSTS_FILE"
     print "  wol.awk -v mode=saved_mac -v host_name=HOST HOSTS_FILE"
     print "  wol.awk -v mode=list HOSTS_FILE"
     print "  wol.awk -v mode=complete HOSTS_FILE"
@@ -82,6 +82,36 @@ function find_ethernet_mac(text,    remaining, prefix, ethernet_mac)
 }
 
 ##
+# Prints the IP address of the current hosts-file line when it contains the
+# requested host name or alias.
+#
+# Field 1 is the IP address, so host-name matching starts at field 2 and stops
+# at the "#" comment delimiter.
+#
+# Parameters:
+#   expected_host_name   Host name or alias to find.
+#
+# Local variables:
+#   field_index          Index of the field currently being examined.
+#
+# Returns:
+#   No value. On a match, the IP address is written to standard output and
+#   processing stops.
+#
+function find_host_ip(expected_host_name,    field_index)
+{
+    for (field_index = 2; field_index <= NF; field_index++) {
+        if ($field_index == "#")
+            break
+
+        if ($field_index == expected_host_name) {
+            print $1
+            exit
+        }
+    }
+}
+
+##
 # Checks whether the current hosts-file line contains the requested host name.
 #
 # Field 1 is the IP address, so the search starts at field 2. Only fields before
@@ -97,19 +127,6 @@ function find_ethernet_mac(text,    remaining, prefix, ethernet_mac)
 #   1  if the host name is present.
 #   0  otherwise.
 #
-function find_host_ip(expected_host_name,    field_index)
-{
-    for (field_index = 2; field_index <= NF; field_index++) {
-        if ($field_index == "#")
-            break
-
-        if ($field_index == expected_host_name) {
-            print $1
-            exit
-        }
-    }
-}
-
 function line_contains_host_name(expected_host_name,    field_index)
 {
     for (field_index = 2; field_index <= NF; field_index++) {
