@@ -73,6 +73,15 @@ is_valid_release()
     esac
 }
 
+is_current_installation_structure()
+{
+    [ -f "$APP_DIR/bin/wol.sh" ] || return 1
+    [ -f "$APP_DIR/lib/wol.awk" ] || return 1
+    [ -f "$APP_DIR/lib/network.awk" ] || return 1
+    [ -L "$COMMAND_LINK" ] || return 1
+    [ "$(readlink "$COMMAND_LINK")" = "../share/wol-toolkit/bin/wol.sh" ] || return 1
+}
+
 detect_installed_wol()
 {
     WOL_INSTALLED_KIND="none"
@@ -93,6 +102,10 @@ detect_installed_wol()
             return
         }
         is_valid_release "$WOL_INSTALLED_RELEASE" || {
+            WOL_INSTALLED_KIND="unknown"
+            return
+        }
+        is_current_installation_structure || {
             WOL_INSTALLED_KIND="unknown"
             return
         }
