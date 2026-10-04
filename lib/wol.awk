@@ -1,12 +1,22 @@
 #!/bin/awk -f
-# WOL Toolkit - hosts/WOL parser
 #
-# Public interface:
-#   awk -v mode=saved_mac -v host_name=HOST -f wol.awk HOSTS_FILE
-#   awk -v mode=list                         -f wol.awk HOSTS_FILE
-#   awk -v mode=complete                     -f wol.awk HOSTS_FILE
+# WOL Toolkit hosts parser
+# POSIX AWK compatible.
 #
-# POSIX awk compatible.
+# Run without mode for usage information.
+
+function print_help()
+{
+    print "wol.awk - WOL Toolkit hosts parser"
+    print ""
+    print "Reads WOL host information from a hosts file."
+    print "Modes: saved_mac, list, complete"
+    print ""
+    print "Usage:"
+    print "  wol.awk -v mode=saved_mac -v host_name=HOST HOSTS_FILE"
+    print "  wol.awk -v mode=list HOSTS_FILE"
+    print "  wol.awk -v mode=complete HOSTS_FILE"
+}
 
 function is_wifi(prefix, normalized_prefix)
 {
@@ -46,15 +56,7 @@ function line_contains_host(expected_host_name, field_index)
 
 BEGIN {
     if (mode == "") {
-        print "wol.awk - WOL Toolkit hosts parser"
-        print ""
-        print "Reads WOL host information from a hosts file."
-        print "Modes: saved_mac, list, complete"
-        print ""
-        print "Usage:"
-        print "  wol.awk -v mode=saved_mac -v host_name=HOST HOSTS_FILE"
-        print "  wol.awk -v mode=list HOSTS_FILE"
-        print "  wol.awk -v mode=complete HOSTS_FILE"
+        print_help()
         exit
     }
 
