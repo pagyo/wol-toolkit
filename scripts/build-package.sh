@@ -49,7 +49,7 @@ read_version()
 ensure_git_repository()
 {
     command -v git >/dev/null 2>&1 || {
-        echo "HIBA: az RC sorszam meghatarozasahoz git szukseges." >&2
+        echo "HIBA: a kiadas elkeszitesehez git szukseges." >&2
         exit 1
     }
 
@@ -57,6 +57,30 @@ ensure_git_repository()
         echo "HIBA: a csomagot Git repositorybol kell kesziteni." >&2
         exit 1
     }
+}
+
+##
+# Refuses a release build when tracked files have uncommitted changes.
+#
+# Untracked files are intentionally allowed (for example an existing dist/
+# directory); only content that could make the release source ambiguous blocks
+# the build.
+#
+# Globals:
+#   BASE  Repository root.
+#
+# Returns:
+#   0 for a clean tracked work tree; exits with 1 otherwise.
+#
+ensure_clean_tracked_worktree()
+{
+    git -C "$BASE" diff --quiet -- &&
+    git -C "$BASE" diff --cached --quiet -- &&
+        return 0
+
+    echo "HIBA: a release buildhez nem lehet nem commitolt tracked valtozas." >&2
+    echo "Commitold vagy vond vissza a modositasokat, majd inditsd ujra." >&2
+    exit 1
 }
 
 ##
@@ -192,7 +216,7 @@ confirm_build()
     printf 'Tipus   : %s\n' "$CHANNEL"
     printf 'RELEASE : %s\n' "$RELEASE"
     printf 'Csomag  : %s.tar.gz\n' "$PACKAGE_NAME"
-    printf 'Git tag : %s (nem keszul el automatikusan)\n' "$PLANNED_TAG"
+    printf 'Git tag : %s (helyben automatikusan letrejon)\n' "$PLANNED_TAG"
 
     [ -n "${1:-}" ] && return
 
@@ -207,6 +231,8 @@ confirm_build()
     esac
 }
 
+ensure_git_repository
+ensure_clean_tracked_worktree
 read_version
 choose_mode
 prepare_package_identity
@@ -234,6 +260,9 @@ trap cleanup EXIT HUP INT TERM
 
 printf '\nTesztkeszlet futtatasa...\n'
 WOL_SKIP_PACKAGE_TEST=1 sh "$BASE/tests/run-tests.sh"
+
+# The regression suite must restore every tracked fixture it changes.
+ensure_clean_tracked_worktree
 
 printf '%s\n' "$RELEASE" > "$BASE/RELEASE"
 
@@ -263,7 +292,32 @@ rm -f "$ARCHIVE"
     tar -czf "$ARCHIVE" "$PACKAGE_NAME"
 )
 
+##
+# Records the release date when needed and tags the exact local release tree.
+#
+# Globals:
+#   BASE, RELEASE, PLANNED_TAG.
+#
+# Side effects:
+#   May create one Git commit containing only RELEASE, then creates PLANNED_TAG.
+#   Never pushes commits or tags.
+#
+# Returns:
+#   0 on success; Git failures abort the builder through set -e.
+#
+record_local_release()
+{
+    if ! git -C "$BASE" diff --quiet -- RELEASE; then
+        git -C "$BASE" add -- RELEASE
+        git -C "$BASE" commit -m "release: $PLANNED_TAG"
+    fi
+
+    git -C "$BASE" tag "$PLANNED_TAG"
+}
+
+record_local_release
+
 printf '\nCsomag elkeszult:\n%s\n' "$ARCHIVE"
-printf 'Tervezett Git tag: %s\n' "$PLANNED_TAG"
-printf 'A Git tag es a GitHub Release kulon kiadasi lepes.\n'
+printf 'Helyi Git tag letrehozva: %s\n' "$PLANNED_TAG"
+printf 'Git push nem tortent; a commit es a tag publikalsa kezi lepes.\n'
 printf 'Tartalom ellenorzese: tar -tzf "%s"\n' "$ARCHIVE"
