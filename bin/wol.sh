@@ -97,6 +97,52 @@ get_broadcast()
     fi
 }
 
+send_with_wakeonlan()
+{
+    broadcast_address="$1"
+    mac_address="$2"
+
+    [ "$DEBUG" = 1 ] && echo "WOL kuldo       : wakeonlan"
+
+    wakeonlan -i "$broadcast_address" -p 9 "$mac_address" || return 1
+    sleep 1
+    wakeonlan -i "$broadcast_address" -p 9 "$mac_address" || return 1
+
+    if [ "$broadcast_address" != "255.255.255.255" ]; then
+        [ "$DEBUG" = 1 ] && echo "Tartalek broadcast: 255.255.255.255:9"
+        wakeonlan -i 255.255.255.255 -p 9 "$mac_address" || return 1
+    fi
+}
+
+send_with_etherwake()
+{
+    interface_name="$1"
+    mac_address="$2"
+
+    [ "$DEBUG" = 1 ] && echo "WOL kuldo       : etherwake"
+
+    if [ -n "$interface_name" ]; then
+        etherwake -i "$interface_name" "$mac_address" || return 1
+        sleep 1
+        etherwake -i "$interface_name" "$mac_address" || return 1
+    else
+        etherwake "$mac_address" || return 1
+        sleep 1
+        etherwake "$mac_address" || return 1
+    fi
+}
+
+send_with_wakelan()
+{
+    mac_address="$1"
+
+    [ "$DEBUG" = 1 ] && echo "WOL kuldo       : wakelan"
+
+    wakelan -m "$mac_address" || return 1
+    sleep 1
+    wakelan -m "$mac_address" || return 1
+}
+
 send_wol()
 {
     ip_address="$1"
@@ -111,48 +157,19 @@ send_wol()
         echo "Broadcast       : $broadcast_address"
     }
 
-    # A wakeonlan UDP broadcastot kuld. Eloszor a konkret helyi broadcast
-    # cimre kuldunk ketszer, majd ha az nem 255.255.255.255, egy tovabbi
-    # limited-broadcast csomagot is kuldunk. Ez nem jelent haromszoros
-    # ebresztest: ugyanazt a WOL magic packetet ismeteljuk a megbizhatosagert.
     if have wakeonlan; then
-        [ "$DEBUG" = 1 ] && echo "WOL kuldo       : wakeonlan"
-
-        wakeonlan -i "$broadcast_address" -p 9 "$mac_address" || return 1
-        sleep 1
-        wakeonlan -i "$broadcast_address" -p 9 "$mac_address" || return 1
-
-        if [ "$broadcast_address" != "255.255.255.255" ]; then
-            [ "$DEBUG" = 1 ] && echo "Tartalek broadcast: 255.255.255.255:9"
-            wakeonlan -i 255.255.255.255 -p 9 "$mac_address" || return 1
-        fi
-        return 0
+        send_with_wakeonlan "$broadcast_address" "$mac_address"
+        return $?
     fi
 
-    # Az etherwake kozvetlen Ethernet magic packetet kuld. Sok rendszeren
-    # root jogosultsagot igenyel. Ha ismerjuk az interfeszt, explicit megadjuk.
     if have etherwake; then
-        [ "$DEBUG" = 1 ] && echo "WOL kuldo       : etherwake"
-
-        if [ -n "$interface_name" ]; then
-            etherwake -i "$interface_name" "$mac_address" || return 1
-            sleep 1
-            etherwake -i "$interface_name" "$mac_address" || return 1
-        else
-            etherwake "$mac_address" || return 1
-            sleep 1
-            etherwake "$mac_address" || return 1
-        fi
-        return 0
+        send_with_etherwake "$interface_name" "$mac_address"
+        return $?
     fi
 
-    # Regi DSM rendszereken gyakori fallback.
     if have wakelan; then
-        [ "$DEBUG" = 1 ] && echo "WOL kuldo       : wakelan"
-        wakelan -m "$mac_address" || return 1
-        sleep 1
-        wakelan -m "$mac_address" || return 1
-        return 0
+        send_with_wakelan "$mac_address"
+        return $?
     fi
 
     echo "HIBA: nincs WOL kuldo program (wakeonlan/etherwake/wakelan)." >&2
