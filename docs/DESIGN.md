@@ -313,7 +313,13 @@ a megváltozott `RELEASE` fájlt egy külön commitban, majd az aktuális `HEAD`
 létrehozza a kiadást azonosító taget (`v<VERSION>-rcN` vagy `v<VERSION>`).
 Ha a RELEASE dátuma már megegyezik az aktuális nappal, üres commit nem készül.
 
-A builder szándékosan nem hajt végre `git push` műveletet. A lokális release
-állapot és a hálózati publikálás külön felelősség; ez különösen fontos több
-push cél használatakor. Egy már létrehozott RC taget nem írunk át: hibajavítás
-után új RC-sorszám készül.
+A builder szándékosan nem hajt végre `git push` műveletet. Az `origin`
+összes push URL-jét azonban read-only `git ls-remote` lekérdezéssel
+ellenőrzi. Az RC-sorszámot kizárólag a minden push célon azonosan publikált
+tagek fogyasztják. A csak helyi RC tag még felülírható ugyanazzal az
+RC-számmal; ezt a builder csak a sikeres új build végén cseréli le.
+
+A push célok tagállapotának teljesen egyeznie kell, beleértve a tag által
+jelölt objektumot is. Részleges publikálás vagy elérhetetlen remote esetén a
+release tranzakció nem indul el. A hibaüzenet konkrét kézi javító vagy
+ellenőrző Git-parancsot ad, de hálózati módosítást nem hajt végre.
