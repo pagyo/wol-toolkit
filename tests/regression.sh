@@ -127,7 +127,13 @@ expect_not_contains "Wi-Fi-only MAC is not listed" "$listing" "AA:BB:CC:DD:EE:05
 no_wol_output=$(HOSTS_FILE="$HOSTS_NO_WOL" "$WOL")
 status=$?
 expect_eq "no WOL entries exit status" "0" "$status"
-expect_eq "no WOL entries message" "Nincs WOL-ra konfiguralt gep az alabbi fajlban: $HOSTS_NO_WOL" "$no_wol_output"
+expected_no_wol_output=$(cat <<EOF
+WOL Toolkit v1.3 r20261004 - pagyo & ChatGPT
+
+Nincs WOL-ra konfiguralt gep az alabbi fajlban: $HOSTS_NO_WOL
+EOF
+)
+expect_eq "no WOL entries includes banner and message" "$expected_no_wol_output" "$no_wol_output"
 
 no_wol_completion=$(HOSTS_FILE="$HOSTS_NO_WOL" "$WOL" --complete)
 status=$?
