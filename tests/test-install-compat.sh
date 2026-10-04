@@ -96,5 +96,28 @@ for invalid_release in "" 2026104 202610040 abcdefgh 2026x004; do
     fi
 done
 
+TARGET_VERSION="1.3"
+TARGET_RELEASE="20261004"
+
+WOL_INSTALLED_VERSION="1.3"
+WOL_INSTALLED_RELEASE="20261004"
+if installed_is_same_or_newer; then pass "upgrade decision: same release is protected"; else fail "upgrade decision: same release is protected"; fi
+
+WOL_INSTALLED_VERSION="1.3"
+WOL_INSTALLED_RELEASE="20261005"
+if installed_is_same_or_newer; then pass "upgrade decision: newer release is protected"; else fail "upgrade decision: newer release is protected"; fi
+
+WOL_INSTALLED_VERSION="1.3"
+WOL_INSTALLED_RELEASE="20261003"
+if installed_is_same_or_newer; then fail "upgrade decision: older release is upgradeable"; else pass "upgrade decision: older release is upgradeable"; fi
+
+WOL_INSTALLED_VERSION="1.2"
+WOL_INSTALLED_RELEASE="20991231"
+if installed_is_same_or_newer; then fail "upgrade decision: older version wins over newer release"; else pass "upgrade decision: older version wins over newer release"; fi
+
+WOL_INSTALLED_VERSION="1.4"
+WOL_INSTALLED_RELEASE="20000101"
+if installed_is_same_or_newer; then pass "upgrade decision: newer version wins over older release"; else fail "upgrade decision: newer version wins over older release"; fi
+
 printf '\nResult: %s passed, %s failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
