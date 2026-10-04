@@ -77,70 +77,70 @@ normalize_mac()
 
 get_route_iface()
 {
-    ip_address="$1"
+    route_ip_address="$1"
 
     if have ip; then
-        ip route get "$ip_address" 2>/dev/null |
+        ip route get "$route_ip_address" 2>/dev/null |
             awk -v mode=route_interface -f "$NETWORK_AWK"
     fi
 }
 
 get_broadcast()
 {
-    interface_name="$1"
+    broadcast_interface_name="$1"
 
-    [ -n "$interface_name" ] || return 0
+    [ -n "$broadcast_interface_name" ] || return 0
 
     if have ip; then
-        ip -4 addr show dev "$interface_name" 2>/dev/null |
+        ip -4 addr show dev "$broadcast_interface_name" 2>/dev/null |
             awk -v mode=broadcast_address -f "$NETWORK_AWK"
     fi
 }
 
 send_with_wakeonlan()
 {
-    broadcast_address="$1"
-    mac_address="$2"
+    wakeonlan_broadcast_address="$1"
+    wakeonlan_mac_address="$2"
 
     [ "$DEBUG" = 1 ] && echo "WOL kuldo       : wakeonlan"
 
-    wakeonlan -i "$broadcast_address" -p 9 "$mac_address" || return 1
+    wakeonlan -i "$wakeonlan_broadcast_address" -p 9 "$wakeonlan_mac_address" || return 1
     sleep 1
-    wakeonlan -i "$broadcast_address" -p 9 "$mac_address" || return 1
+    wakeonlan -i "$wakeonlan_broadcast_address" -p 9 "$wakeonlan_mac_address" || return 1
 
-    if [ "$broadcast_address" != "255.255.255.255" ]; then
+    if [ "$wakeonlan_broadcast_address" != "255.255.255.255" ]; then
         [ "$DEBUG" = 1 ] && echo "Tartalek broadcast: 255.255.255.255:9"
-        wakeonlan -i 255.255.255.255 -p 9 "$mac_address" || return 1
+        wakeonlan -i 255.255.255.255 -p 9 "$wakeonlan_mac_address" || return 1
     fi
 }
 
 send_with_etherwake()
 {
-    interface_name="$1"
-    mac_address="$2"
+    etherwake_interface_name="$1"
+    etherwake_mac_address="$2"
 
     [ "$DEBUG" = 1 ] && echo "WOL kuldo       : etherwake"
 
-    if [ -n "$interface_name" ]; then
-        etherwake -i "$interface_name" "$mac_address" || return 1
+    if [ -n "$etherwake_interface_name" ]; then
+        etherwake -i "$etherwake_interface_name" "$etherwake_mac_address" || return 1
         sleep 1
-        etherwake -i "$interface_name" "$mac_address" || return 1
+        etherwake -i "$etherwake_interface_name" "$etherwake_mac_address" || return 1
     else
-        etherwake "$mac_address" || return 1
+        etherwake "$etherwake_mac_address" || return 1
         sleep 1
-        etherwake "$mac_address" || return 1
+        etherwake "$etherwake_mac_address" || return 1
     fi
 }
 
 send_with_wakelan()
 {
-    mac_address="$1"
+    wakelan_mac_address="$1"
 
     [ "$DEBUG" = 1 ] && echo "WOL kuldo       : wakelan"
 
-    wakelan -m "$mac_address" || return 1
+    wakelan -m "$wakelan_mac_address" || return 1
     sleep 1
-    wakelan -m "$mac_address" || return 1
+    wakelan -m "$wakelan_mac_address" || return 1
 }
 
 send_wol()
