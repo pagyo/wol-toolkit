@@ -109,7 +109,7 @@ saved_mac()
 # Runs wol.awk in completion mode against the standard fixture.
 #
 #
-complete()
+run_complete()
 {
     awk -v mode=complete -f "$AWK_LIB" "$HOSTS"
 }
@@ -147,7 +147,7 @@ semicolon-prefix
 ethernet-first
 EOF
 )
-expect_eq "complete mode preserves current public behavior"     "$expected_completion"     "$(complete)"
+expect_eq "complete mode preserves current public behavior"     "$expected_completion"     "$(run_complete)"
 
 expected_list=$(cat <<'EOF'
 GEP                IP               ETHERNET MAC
