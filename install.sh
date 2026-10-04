@@ -17,17 +17,55 @@ COMPLETION_FILE="$COMPLETION_DIR/wol"
     exit 1
 }
 
+. "$BASE/lib/install-common.sh"
+
+TARGET_VERSION=$(read_metadata_file "$BASE/VERSION") || {
+    echo "HIBA: a VERSION fajl nem olvashato vagy ures." >&2
+    exit 1
+}
+TARGET_RELEASE=$(read_metadata_file "$BASE/RELEASE") || {
+    echo "HIBA: a RELEASE fajl nem olvashato vagy ures." >&2
+    exit 1
+}
+
+detect_installed_wol
+
+case "$WOL_INSTALLED_KIND" in
+    current)
+        printf 'Telepitett WOL Toolkit: v%s r%s\n' "$WOL_INSTALLED_VERSION" "$WOL_INSTALLED_RELEASE"
+        printf 'Telepitendo WOL Toolkit: v%s r%s\n' "$TARGET_VERSION" "$TARGET_RELEASE"
+
+        if installed_is_same_or_newer; then
+            echo "Azonos vagy ujabb WOL Toolkit van telepitve. Nincs teendo."
+            exit 0
+        fi
+
+        remove_detected_wol
+        ;;
+    legacy)
+        printf 'Korabbi WOL Toolkit azonositva: v%s (legacy telepites)\n' "$WOL_INSTALLED_VERSION"
+        remove_detected_wol
+        ;;
+    unknown)
+        echo "HIBA: letezik WOL telepites vagy /usr/local/bin/wol megfeleloje, de nem azonosithato biztonsagosan WOL Toolkitkent." >&2
+        echo "A telepito nem modositott semmit." >&2
+        exit 1
+        ;;
+    none)
+        ;;
+esac
+
 install_file()
 {
-    src="$1"
-    dst="$2"
-    mode="$3"
+    install_file_src="$1"
+    install_file_dst="$2"
+    install_file_mode="$3"
 
     if command -v install >/dev/null 2>&1; then
-        install -m "$mode" "$src" "$dst"
+        install -m "$install_file_mode" "$install_file_src" "$install_file_dst"
     else
-        cp "$src" "$dst"
-        chmod "$mode" "$dst"
+        cp "$install_file_src" "$install_file_dst"
+        chmod "$install_file_mode" "$install_file_dst"
     fi
 }
 
@@ -52,9 +90,7 @@ else
     echo "Bash completion kihagyva: $COMPLETION_DIR nem letezik."
 fi
 
-if command -v wakeonlan >/dev/null 2>&1 || \
-   command -v wakelan >/dev/null 2>&1 || \
-   command -v etherwake >/dev/null 2>&1; then
+if command -v wakeonlan >/dev/null 2>&1 ||    command -v wakelan >/dev/null 2>&1 ||    command -v etherwake >/dev/null 2>&1; then
     echo "WOL backend: rendben."
 else
     echo "FIGYELEM: telepits wakeonlan, wakelan vagy etherwake programot."
