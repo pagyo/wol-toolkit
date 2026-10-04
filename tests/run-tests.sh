@@ -30,5 +30,7 @@ run_test "Network AWK tests" "$BASE/test-network-awk.sh"
 printf '\n========================================\n'
 printf 'Test suites: %s passed, %s failed\n' "$PASS" "$FAIL"
 printf '========================================\n'
+printf 'Started : %s\n' "$START_TIME"
+printf 'Finished: %s\n' "$(date '+%Y-%m-%d %H:%M:%S %z')"
 
 [ "$FAIL" -eq 0 ]
