@@ -1,0 +1,70 @@
+#!/bin/sh
+# Integration tests for upgrading and uninstalling real legacy WOL Toolkit files.
+
+set -u
+
+BASE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+TMP_ROOT="${TMPDIR:-/tmp}/wol-toolkit-legacy-install-test-$$"
+PREFIX="$TMP_ROOT/usr/local"
+SYSCONFDIR="$TMP_ROOT/etc"
+PASS=0
+FAIL=0
+
+cleanup() { rm -rf "$TMP_ROOT"; }
+trap cleanup EXIT HUP INT TERM
+pass() { PASS=$((PASS + 1)); printf 'PASS: %s\n' "$1"; }
+fail() { FAIL=$((FAIL + 1)); printf 'FAIL: %s\n' "$1" >&2; }
+
+prepare_legacy()
+{
+    legacy_version="$1"
+    rm -rf "$PREFIX" "$SYSCONFDIR"
+    mkdir -p "$PREFIX/bin" "$SYSCONFDIR/bash_completion.d"
+    cp "$BASE/tests/fixtures/legacy/wol-$legacy_version" "$PREFIX/bin/wol"
+    chmod 755 "$PREFIX/bin/wol"
+    printf '%s\n' "legacy completion $legacy_version" > "$SYSCONFDIR/bash_completion.d/wol"
+}
+
+for legacy_version in 1.0 1.1 1.2 1.3; do
+    prepare_legacy "$legacy_version"
+    upgrade_output=$(WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh")
+
+    case "$upgrade_output" in
+        *"Korabbi WOL Toolkit azonositva: v$legacy_version (legacy telepites)"*)
+            pass "legacy v$legacy_version: installer identifies exact version"
+            ;;
+        *)
+            fail "legacy v$legacy_version: installer identifies exact version"
+            ;;
+    esac
+
+    if [ -L "$PREFIX/bin/wol" ] &&
+       [ -f "$PREFIX/share/wol-toolkit/VERSION" ] &&
+       [ -f "$PREFIX/share/wol-toolkit/RELEASE" ]; then
+        pass "legacy v$legacy_version: upgraded to current layout"
+    else
+        fail "legacy v$legacy_version: upgraded to current layout"
+    fi
+
+    prepare_legacy "$legacy_version"
+    uninstall_output=$(WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/uninstall.sh")
+
+    case "$uninstall_output" in
+        *"Korabbi WOL Toolkit azonositva: v$legacy_version (legacy)"*)
+            pass "legacy v$legacy_version: uninstaller identifies exact version"
+            ;;
+        *)
+            fail "legacy v$legacy_version: uninstaller identifies exact version"
+            ;;
+    esac
+
+    if [ ! -e "$PREFIX/bin/wol" ] &&
+       [ ! -e "$SYSCONFDIR/bash_completion.d/wol" ]; then
+        pass "legacy v$legacy_version: uninstaller removes legacy files"
+    else
+        fail "legacy v$legacy_version: uninstaller removes legacy files"
+    fi
+done
+
+printf '\nResult: %s passed, %s failed\n' "$PASS" "$FAIL"
+[ "$FAIL" -eq 0 ]
