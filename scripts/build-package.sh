@@ -85,43 +85,114 @@ ensure_clean_tracked_worktree()
 
 ##
 # Checks whether an exact local Git tag exists.
-#
-# Parameters:
-#   $1  Tag name without refs/tags/ prefix.
-#
-# Returns:
-#   0 if the tag exists; non-zero otherwise.
-#
 tag_exists()
 {
     git -C "$BASE" rev-parse -q --verify "refs/tags/$1" >/dev/null 2>&1
 }
 
-##
-# Finds the next RC number from official v<VERSION>-rcN Git tags.
-#
-# Globals:
-#   VERSION     Version whose RC sequence is inspected.
-#   RC_NUMBER   Set to max(existing RC numbers) + 1; rc1 when none exist.
-#
-# Returns:
-#   0.
-#
+push_urls()
+{
+    git -C "$BASE" remote get-url --push --all origin
+}
+
+remote_tag_oid()
+{
+    remote_url="$1"
+    remote_tag="$2"
+    git -C "$BASE" ls-remote --tags "$remote_url" "refs/tags/$remote_tag" |
+        awk 'NR == 1 { print $1 }'
+}
+
+remote_check_failed()
+{
+    failed_url="$1"
+    failed_tag="$2"
+    printf 'HIBA: a távoli repository állapota nem ellenőrizhető: %s\n' "$failed_url" >&2
+    printf 'Ellenőrzés:\n  git ls-remote --tags "%s" "refs/tags/%s"\n' "$failed_url" "$failed_tag" >&2
+    printf 'A build biztonsági okból megszakadt.\n' >&2
+    exit 1
+}
+
+inspect_remote_tag()
+{
+    inspect_tag="$1"
+    inspect_total=0
+    inspect_present=0
+    inspect_missing_urls=""
+    inspect_first_oid=""
+    inspect_divergent="no"
+    inspect_urls=$(push_urls) || exit 1
+    [ -n "$inspect_urls" ] || {
+        echo "HIBA: az origin remote-hoz nincs push URL beállítva." >&2
+        echo 'Ellenőrzés: git remote get-url --push --all origin' >&2
+        exit 1
+    }
+
+    while IFS= read -r inspect_url; do
+        [ -n "$inspect_url" ] || continue
+        inspect_total=$((inspect_total + 1))
+        inspect_tmp="$BASE/.git/wol-remote-tag-$$"
+        if remote_tag_oid "$inspect_url" "$inspect_tag" > "$inspect_tmp"; then
+            IFS= read -r inspect_oid < "$inspect_tmp" || inspect_oid=""
+            rm -f "$inspect_tmp"
+        else
+            rm -f "$inspect_tmp"
+            remote_check_failed "$inspect_url" "$inspect_tag"
+        fi
+        if [ -n "$inspect_oid" ]; then
+            inspect_present=$((inspect_present + 1))
+            if [ -z "$inspect_first_oid" ]; then
+                inspect_first_oid="$inspect_oid"
+            elif [ "$inspect_first_oid" != "$inspect_oid" ]; then
+                inspect_divergent="yes"
+            fi
+        else
+            inspect_missing_urls="${inspect_missing_urls}${inspect_url}
+"
+        fi
+    done <<EOF
+$inspect_urls
+EOF
+
+    if [ "$inspect_present" -eq 0 ]; then
+        REMOTE_TAG_STATE="none"
+        return
+    fi
+    if [ "$inspect_present" -eq "$inspect_total" ] && [ "$inspect_divergent" = "no" ]; then
+        REMOTE_TAG_STATE="all"
+        return
+    fi
+
+    printf 'HIBA: a %s release tag publikálási állapota nem konzisztens.\n' "$inspect_tag" >&2
+    if [ "$inspect_divergent" = "yes" ]; then
+        printf 'Ellenőrizd a tag célját minden távoli repositoryban.\n' >&2
+    else
+        printf 'A tag csak a push repositoryk egy részében található meg.\n' >&2
+        printf 'Javítás a hiányzó repositorykhoz:\n' >&2
+        printf '%s' "$inspect_missing_urls" | while IFS= read -r inspect_url; do
+            [ -n "$inspect_url" ] || continue
+            printf '  git push "%s" "%s"\n' "$inspect_url" "$inspect_tag" >&2
+        done
+    fi
+    printf 'Ezután indítsd újra a buildet.\n' >&2
+    exit 1
+}
+
 next_rc_number()
 {
-    rc_max=0
-
-    for rc_tag in $(git -C "$BASE" tag --list "v$VERSION-rc*"); do
-        rc_number=${rc_tag#v$VERSION-rc}
-        case "$rc_number" in
-            ''|*[!0-9]*) continue ;;
-        esac
-        if [ "$rc_number" -gt "$rc_max" ]; then
-            rc_max="$rc_number"
+    rc_number=1
+    while :; do
+        rc_tag="v$VERSION-rc$rc_number"
+        inspect_remote_tag "$rc_tag"
+        if [ "$REMOTE_TAG_STATE" = "all" ]; then
+            rc_number=$((rc_number + 1))
+        else
+            RC_NUMBER="$rc_number"
+            LOCAL_TAG_REPLACE="no"
+            tag_exists "$rc_tag" && LOCAL_TAG_REPLACE="yes"
+            return
         fi
     done
-
-    RC_NUMBER=$((rc_max + 1))
 }
 
 ##
