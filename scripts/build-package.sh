@@ -252,11 +252,13 @@ prepare_package_identity()
     RELEASE=$(date '+%Y%m%d')
 
     ensure_git_repository
-    if tag_exists "v$VERSION"; then
-        echo "HIBA: a v$VERSION végleges Git tag már létezik; ehhez a verzióhoz nem készülhet új kiadás." >&2
+    inspect_remote_tag "v$VERSION"
+    if [ "$REMOTE_TAG_STATE" = "all" ]; then
+        echo "HIBA: a v$VERSION végleges Git tag már minden távoli repositoryban létezik; ehhez a verzióhoz nem készülhet új kiadás." >&2
         exit 1
     fi
 
+    LOCAL_TAG_REPLACE="no"
     if [ "$MODE" = "rc" ]; then
         next_rc_number
         CHANNEL="rc$RC_NUMBER"
@@ -266,6 +268,7 @@ prepare_package_identity()
         CHANNEL="final"
         PACKAGE_NAME="wol-toolkit-$VERSION-r$RELEASE"
         PLANNED_TAG="v$VERSION"
+        tag_exists "$PLANNED_TAG" && LOCAL_TAG_REPLACE="yes"
     fi
 }
 
@@ -288,6 +291,9 @@ confirm_build()
     printf 'RELEASE : %s\n' "$RELEASE"
     printf 'Csomag  : %s.tar.gz\n' "$PACKAGE_NAME"
     printf 'Git tag : %s (helyben automatikusan létrejön)\n' "$PLANNED_TAG"
+    if [ "$LOCAL_TAG_REPLACE" = "yes" ]; then
+        printf 'Állapot : még nem publikált helyi tag; ugyanazzal a névvel újraépül\n'
+    fi
 
     [ -n "${1:-}" ] && return
 
@@ -386,6 +392,9 @@ record_local_release()
         RELEASE_COMMITTED="yes"
     fi
 
+    if [ "$LOCAL_TAG_REPLACE" = "yes" ]; then
+        git -C "$BASE" tag -d "$PLANNED_TAG" >/dev/null
+    fi
     git -C "$BASE" tag "$PLANNED_TAG"
 }
 
@@ -397,7 +406,11 @@ if [ "$RELEASE_COMMITTED" = "yes" ]; then
 else
     printf 'A RELEASE nem változott, ezért új RELEASE commit nem készült.\n'
 fi
-printf 'Git tag készült: %s\n\n' "$PLANNED_TAG"
+if [ "$LOCAL_TAG_REPLACE" = "yes" ]; then
+    printf 'A még nem publikált helyi tag újraépült: %s\n\n' "$PLANNED_TAG"
+else
+    printf 'Git tag készült: %s\n\n' "$PLANNED_TAG"
+fi
 printf 'Git push nem történt.\n'
 printf 'A push-t szándékosan kézzel kell kiadni, hogy hiba esetén a release még ne kerüljön fel a távoli repositorykba.\n\n'
 printf 'A csomag tartalma ezzel a paranccsal ellenőrizhető:\n'
