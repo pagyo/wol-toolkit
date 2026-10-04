@@ -160,6 +160,28 @@ Ezután:
 A tesztek célja nem a jelenlegi belső programszerkezet konzerválása, hanem a
 külső viselkedés védelme és az új komponensek helyes működésének ellenőrzése.
 
+### Közös tesztbelépési pont
+
+A teljes tesztkészlet közös belépési pontja:
+
+```text
+tests/run-tests.sh
+```
+
+Fejlesztőként, IntelliJ IDEA-ból és később CI-környezetből is ezt a scriptet
+használjuk a teljes tesztkészlet futtatására.
+
+A tesztvezérlő minden tesztcsoportot megpróbál lefuttatni akkor is, ha egy
+korábbi tesztcsoport hibát jelez. A futás végén összesített eredményt ír ki,
+és nem nulla kilépési kódot ad vissza, ha legalább egy tesztcsoport hibás.
+
+A közvetlenül futtatható shell scriptek Git executable (`+x`) jogosultsággal
+kerülnek verziókezelésbe. Ez vonatkozik a tesztscriptekre és a közös
+`tests/run-tests.sh` tesztvezérlőre is.
+
+A tesztvezérlő maga POSIX `/bin/sh` kompatibilis marad, ugyanúgy, mint a
+tesztelt főprogram.
+
 ## 8. Már elfogadott refaktorálási irányok
 
 Az audit eddigi eredménye alapján:
