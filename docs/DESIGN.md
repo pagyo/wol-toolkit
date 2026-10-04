@@ -378,13 +378,26 @@ használja. Ismeretlen eredetű `wol` programot az uninstaller sem töröl.
 A címkézett kiadások ellenőrzése alapján a `v1.0`–`v1.3` telepítők
 mind közvetlenül a `/usr/local/bin/wol` fájlt és opcionálisan az
 `/etc/bash_completion.d/wol` completion fájlt telepítették; saját
-`/usr/local/share/wol-toolkit` alkalmazáskönyvtáruk még nem volt. A
-`v1.1`, `v1.2` és `v1.3` főprogram fejlécében explicit
-`# WOL Toolkit X.Y` azonosító található, ezért ezek biztonságosan
-azonosíthatók tartalmi mintával. A `v1.0` főprogramban ilyen verziófejléc
-nincs, ezért annak felismeréséhez külön, kellően egyedi és több feltételből
-álló ujjlenyomatot kell definiálni; pusztán a fájlnév vagy telepítési hely
-nem elegendő.
+`/usr/local/share/wol-toolkit` alkalmazáskönyvtáruk még nem volt.
+
+A legacy telepítéseket nem szöveges mintával, hanem a címkézett kiadások
+eredeti `bin/wol` fájljának SHA-256 ellenőrzőösszegével azonosítjuk:
+
+| Verzió | SHA-256 |
+| --- | --- |
+| v1.0 | `fd91718dc84b6de06350869e020d5f9c0ea32a10ae6d15d6b6968cc082edf7d1` |
+| v1.1 | `7a90608a2cab0dde930ec9c0840f51f0265882da8a9f67a5a09f35932b16aa97` |
+| v1.2 | `3844a5aa6503d225931829c47ece7eb125f0b28f1858aee02687b5a1d1600bfc` |
+| v1.3 | `a18d52a366723eaff300f33bc4e9a6aa8e7cdf901b9fdf8a538ced9fbd7b409d` |
+
+Az ellenőrzőösszeg számításához elsődlegesen `sha256sum` használható,
+fallbackként pedig `openssl dgst -sha256`. Ha egyik sem érhető el, legacy
+telepítést nem tekintünk biztonságosan azonosítottnak, ezért nem töröljük.
+
+A hash-alapú felismerés szándékosan szigorú: ha egy régi `wol` fájlt kézzel
+módosítottak, az ellenőrzőösszeg eltér, ezért az installer és az uninstaller
+ismeretlen telepítésként kezeli és érintetlenül hagyja. A telepítési hely
+önmagában soha nem jogosít törlésre.
 
 A kompatibilitási felismerést és a frissítési döntéseket tesztekkel rögzítjük:
 a történeti telepítési minták, az ismeretlen `wol`, a régebbi
