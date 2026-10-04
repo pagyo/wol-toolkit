@@ -19,6 +19,31 @@ NETWORK_AWK="${WOL_NETWORK_AWK:-$SCRIPT_DIR/../lib/network.awk}"
 VERSION_FILE="${WOL_VERSION_FILE:-$SCRIPT_DIR/../VERSION}"
 RELEASE_FILE="${WOL_RELEASE_FILE:-$SCRIPT_DIR/../RELEASE}"
 
+##
+# Reads one required runtime metadata value from a file.
+#
+# Parameters:
+#   $1  Metadata file path.
+#   $2  Human-readable metadata label used in error messages.
+#
+# Output:
+#   Writes the metadata value to standard output.
+#
+# Returns:
+#   0 on success; terminates the program through ##
+# Reports a fatal error and terminates the program.
+#
+# Parameters:
+#   $*  Error message text.
+#
+# Output:
+#   Writes a `HIBA:` message to standard error.
+#
+# Returns:
+#   Does not return; exits with status 1.
+#
+die() on invalid input.
+#
 read_runtime_metadata()
 {
     read_runtime_metadata_path="$1"
@@ -38,6 +63,18 @@ read_runtime_metadata()
     printf '%s\n' "$read_runtime_metadata_value"
 }
 
+##
+# Builds the public version identifier from VERSION and RELEASE.
+#
+# Globals:
+#   VERSION_FILE, RELEASE_FILE
+#
+# Output:
+#   Writes `v<VERSION> r<RELEASE>` to standard output.
+#
+# Returns:
+#   0 on success.
+#
 get_version_string()
 {
     version_number=$(read_runtime_metadata "$VERSION_FILE" "VERSION")
@@ -45,6 +82,15 @@ get_version_string()
     printf 'v%s r%s\n' "$version_number" "$release_number"
 }
 
+##
+# Prints the normal human-readable WOL Toolkit banner.
+#
+# Output:
+#   Writes the banner to standard output.
+#
+# Returns:
+#   0 on success.
+#
 print_banner()
 {
     printf 'WOL Toolkit %s - pagyo & ChatGPT\n' "$(get_version_string)"
@@ -56,11 +102,35 @@ die()
     exit 1
 }
 
+##
+# Checks whether a command is available through PATH.
+#
+# Parameters:
+#   $1  Command name.
+#
+# Returns:
+#   0 if the command exists; non-zero otherwise.
+#
 have()
 {
     command -v "$1" >/dev/null 2>&1
 }
 
+##
+# Resolves a host name to an IPv4 address.
+#
+# Parameters:
+#   $1  Host name or alias.
+#
+# Globals:
+#   HOSTS_FILE, AWK_LIB, NETWORK_AWK
+#
+# Output:
+#   Writes the resolved IPv4 address, or an empty line if unresolved.
+#
+# Returns:
+#   0; resolution failure is represented by empty output.
+#
 get_ip()
 {
     get_ip_host_name="$1"
@@ -78,13 +148,42 @@ get_ip()
     printf '%s\n' "$get_ip_address"
 }
 
-# Az adott host megjegyzeseben megkeresi az elso Ethernet MAC-et.
+##
+# Returns the first Ethernet MAC stored for a host in the hosts file.
+#
+# Parameters:
+#   $1  Host name or alias.
+#
+# Globals:
+#   HOSTS_FILE, AWK_LIB
+#
+# Output:
+#   Writes the saved Ethernet MAC when present.
+#
+# Returns:
+#   The exit status of the AWK parser.
+#
 get_saved_mac()
 {
     saved_mac_host_name="$1"
     awk -v mode=saved_mac -v host_name="$saved_mac_host_name" -f "$AWK_LIB" "$HOSTS_FILE"
 }
 
+##
+# Looks up the current neighbour/ARP MAC address for an IPv4 address.
+#
+# Parameters:
+#   $1  IPv4 address.
+#
+# Globals:
+#   NETWORK_AWK
+#
+# Output:
+#   Writes the detected MAC address, or an empty line if unavailable.
+#
+# Returns:
+#   0; lookup failure is represented by empty output.
+#
 get_current_mac()
 {
     current_mac_ip_address="$1"
@@ -103,11 +202,38 @@ get_current_mac()
     printf '%s\n' "$current_mac_address"
 }
 
+##
+# Normalizes a MAC address for case-insensitive comparison.
+#
+# Parameters:
+#   $1  MAC address.
+#
+# Output:
+#   Writes the lowercase MAC address.
+#
+# Returns:
+#   The exit status of `tr`.
+#
 normalize_mac()
 {
     printf '%s\n' "$1" | tr 'A-F' 'a-f'
 }
 
+##
+# Determines the outbound interface used to reach an IPv4 address.
+#
+# Parameters:
+#   $1  Destination IPv4 address.
+#
+# Globals:
+#   NETWORK_AWK
+#
+# Output:
+#   Writes the interface name when `ip` is available and a route is found.
+#
+# Returns:
+#   0 when no interface can be determined; otherwise the pipeline status.
+#
 get_route_iface()
 {
     route_ip_address="$1"
@@ -118,6 +244,21 @@ get_route_iface()
     fi
 }
 
+##
+# Determines the IPv4 broadcast address of a network interface.
+#
+# Parameters:
+#   $1  Interface name.
+#
+# Globals:
+#   NETWORK_AWK
+#
+# Output:
+#   Writes the broadcast address when available.
+#
+# Returns:
+#   0 for an empty/unknown interface; otherwise the pipeline status.
+#
 get_broadcast()
 {
     broadcast_interface_name="$1"
@@ -130,6 +271,22 @@ get_broadcast()
     fi
 }
 
+##
+# Sends duplicate WOL packets with wakeonlan and a limited-broadcast fallback.
+#
+# Parameters:
+#   $1  Preferred broadcast IPv4 address.
+#   $2  Destination MAC address.
+#
+# Globals:
+#   DEBUG
+#
+# Output:
+#   Writes backend/fallback diagnostics in debug mode.
+#
+# Returns:
+#   0 when every required send succeeds; 1 on the first send failure.
+#
 send_with_wakeonlan()
 {
     wakeonlan_broadcast_address="$1"
@@ -147,6 +304,22 @@ send_with_wakeonlan()
     fi
 }
 
+##
+# Sends the WOL packet twice with etherwake.
+#
+# Parameters:
+#   $1  Interface name; may be empty.
+#   $2  Destination MAC address.
+#
+# Globals:
+#   DEBUG
+#
+# Output:
+#   Writes backend diagnostics in debug mode.
+#
+# Returns:
+#   0 when both sends succeed; 1 on the first send failure.
+#
 send_with_etherwake()
 {
     etherwake_interface_name="$1"
@@ -165,6 +338,21 @@ send_with_etherwake()
     fi
 }
 
+##
+# Sends the WOL packet twice with wakelan.
+#
+# Parameters:
+#   $1  Destination MAC address.
+#
+# Globals:
+#   DEBUG
+#
+# Output:
+#   Writes backend diagnostics in debug mode.
+#
+# Returns:
+#   0 when both sends succeed; 1 on the first send failure.
+#
 send_with_wakelan()
 {
     wakelan_mac_address="$1"
@@ -176,6 +364,22 @@ send_with_wakelan()
     wakelan -m "$wakelan_mac_address" || return 1
 }
 
+##
+# Selects the first available WOL backend and sends a magic packet.
+#
+# Parameters:
+#   $1  Destination IPv4 address.
+#   $2  Destination MAC address.
+#
+# Globals:
+#   DEBUG
+#
+# Output:
+#   Writes route/backend diagnostics in debug mode and errors to stderr.
+#
+# Returns:
+#   0 on successful sending; non-zero on backend failure or if no backend exists.
+#
 send_wol()
 {
     send_wol_ip_address="$1"
@@ -209,6 +413,18 @@ send_wol()
     return 1
 }
 
+##
+# Lists hosts that have a usable Ethernet MAC in the configured hosts file.
+#
+# Globals:
+#   HOSTS_FILE, AWK_LIB
+#
+# Output:
+#   Writes either the formatted host table or an informational message.
+#
+# Returns:
+#   0.
+#
 list_hosts()
 {
     completion_hosts=$(awk -v mode=complete -f "$AWK_LIB" "$HOSTS_FILE")
@@ -221,11 +437,32 @@ list_hosts()
     awk -v mode=list -f "$AWK_LIB" "$HOSTS_FILE"
 }
 
+##
+# Provides the machine-readable host list used by Bash completion.
+#
+# Globals:
+#   HOSTS_FILE, AWK_LIB
+#
+# Output:
+#   Writes one completion host name per line.
+#
+# Returns:
+#   The exit status of the AWK parser.
+#
 list_completion_hosts()
 {
     awk -v mode=complete -f "$AWK_LIB" "$HOSTS_FILE"
 }
 
+##
+# Prints the user-facing command-line usage summary.
+#
+# Output:
+#   Writes usage text to standard output.
+#
+# Returns:
+#   0.
+#
 print_usage()
 {
     echo "Hasznalat:"
@@ -234,6 +471,19 @@ print_usage()
     echo "  wol"
 }
 
+##
+# Protects against waking a different machine when live and saved MACs disagree.
+#
+# Parameters:
+#   $1  Current neighbour/ARP MAC; may be empty.
+#   $2  Saved hosts-file Ethernet MAC; may be empty.
+#
+# Output:
+#   Writes a warning when both MACs exist but differ.
+#
+# Returns:
+#   0 when comparison is unnecessary or MACs match; 2 on mismatch.
+#
 verify_mac_addresses()
 {
     verify_current_mac="$1"
@@ -255,6 +505,19 @@ verify_mac_addresses()
     fi
 }
 
+##
+# Selects the MAC address used for WOL, preferring the live neighbour value.
+#
+# Parameters:
+#   $1  Current neighbour/ARP MAC; may be empty.
+#   $2  Saved hosts-file Ethernet MAC; may be empty.
+#
+# Output:
+#   Writes the selected MAC address.
+#
+# Returns:
+#   0 when a MAC is available; 1 when neither source has one.
+#
 select_wol_mac()
 {
     select_current_mac="$1"
@@ -269,6 +532,18 @@ select_wol_mac()
     fi
 }
 
+##
+# Executes the complete wake-up workflow for one host.
+#
+# Parameters:
+#   $1  Host name or alias.
+#
+# Output:
+#   Writes resolved host data, validation status and send result.
+#
+# Returns:
+#   0 on success; 2 on MAC mismatch; fatal errors terminate through die().
+#
 wake_host()
 {
     wake_host_name="$1"
@@ -299,6 +574,21 @@ wake_host()
     fi
 }
 
+##
+# Parses the CLI and dispatches version, completion, listing or wake-up mode.
+#
+# Parameters:
+#   $@  Command-line arguments passed to wol.
+#
+# Globals:
+#   DEBUG
+#
+# Output:
+#   Writes the requested user or machine-readable output.
+#
+# Returns:
+#   0 on success; 1 for invalid usage; wake_host() status for wake requests.
+#
 main()
 {
     DEBUG=0
