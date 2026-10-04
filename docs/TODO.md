@@ -6,8 +6,6 @@ gyökérben található `README.md`-be kerül.
 
 ## Következő kiadás előtt
 
-- Az installer/uninstaller további szélső eseteinek tesztelése, beleértve a
-  hiányzó hash-eszközt és a módosított legacy fájlt.
 - A `bin/wol.sh` verzióadat-beolvasásának ellenőrzése: ne vezessen be
   felesleges külső parancsfüggőséget a szűkített PATH-tal futó tesztekbe.
 - Teljes Clean Code audit a refaktorálás után.
