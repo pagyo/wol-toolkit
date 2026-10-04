@@ -279,8 +279,11 @@ prepare_package_identity()
         CHANNEL="final"
         PACKAGE_NAME="wol-toolkit-$VERSION-r$RELEASE"
         PLANNED_TAG="v$VERSION"
-        tag_exists "$PLANNED_TAG" && LOCAL_TAG_REPLACE="yes"
+        if tag_exists "$PLANNED_TAG"; then
+            LOCAL_TAG_REPLACE="yes"
+        fi
     fi
+    return 0
 }
 
 ##
