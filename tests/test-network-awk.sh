@@ -9,6 +9,14 @@ NETWORK_AWK="$BASE/lib/network.awk"
 PASS=0
 FAIL=0
 
+##
+# Asserts exact output from a network parser mode.
+#
+# Parameters:
+#   $1  Test name.
+#   $2  Expected output.
+#   $3  Actual output.
+#
 expect_eq()
 {
     test_name="$1"
@@ -26,6 +34,12 @@ expect_eq()
     fi
 }
 
+##
+# Runs network.awk in the requested parser mode, reading input from stdin.
+#
+# Parameters:
+#   $1  Parser mode.
+#
 parse()
 {
     mode="$1"
