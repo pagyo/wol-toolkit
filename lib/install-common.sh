@@ -48,6 +48,31 @@ read_metadata_file()
     printf '%s\n' "$read_metadata_value"
 }
 
+is_valid_version()
+{
+    is_valid_version_value="$1"
+
+    case "$is_valid_version_value" in
+        ""|.*|*.|*..*|*[!0-9.]*)
+            return 1
+            ;;
+        *)
+            return 0
+            ;;
+    esac
+}
+
+is_valid_release()
+{
+    is_valid_release_value="$1"
+
+    [ "${#is_valid_release_value}" -eq 8 ] || return 1
+    case "$is_valid_release_value" in
+        *[!0-9]*) return 1 ;;
+        *) return 0 ;;
+    esac
+}
+
 detect_installed_wol()
 {
     WOL_INSTALLED_KIND="none"
@@ -60,6 +85,14 @@ detect_installed_wol()
             return
         }
         WOL_INSTALLED_RELEASE=$(read_metadata_file "$APP_DIR/RELEASE") || {
+            WOL_INSTALLED_KIND="unknown"
+            return
+        }
+        is_valid_version "$WOL_INSTALLED_VERSION" || {
+            WOL_INSTALLED_KIND="unknown"
+            return
+        }
+        is_valid_release "$WOL_INSTALLED_RELEASE" || {
             WOL_INSTALLED_KIND="unknown"
             return
         }
