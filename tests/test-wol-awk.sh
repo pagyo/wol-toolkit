@@ -40,6 +40,23 @@ expect_eq()
     fi
 }
 
+expected_help=$(cat <<'EOF'
+wol.awk - WOL Toolkit hosts parser
+
+Reads WOL host information from a hosts file.
+Modes: saved_mac, list, complete
+
+Usage:
+  wol.awk -v mode=saved_mac -v host_name=HOST HOSTS_FILE
+  wol.awk -v mode=list HOSTS_FILE
+  wol.awk -v mode=complete HOSTS_FILE
+EOF
+)
+
+expect_eq "no mode: show short help" \
+    "$expected_help" \
+    "$(awk -f "$AWK_LIB" </dev/null)"
+
 if [ ! -f "$AWK_LIB" ]; then
     echo "FAIL: AWK module not found: $AWK_LIB" >&2
     echo "This is expected until lib/wol.awk is implemented." >&2
