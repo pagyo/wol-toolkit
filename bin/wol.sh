@@ -145,30 +145,30 @@ send_with_wakelan()
 
 send_wol()
 {
-    ip_address="$1"
-    mac_address="$2"
-    interface_name=$(get_route_iface "$ip_address")
-    broadcast_address=$(get_broadcast "$interface_name")
+    send_wol_ip_address="$1"
+    send_wol_mac_address="$2"
+    send_wol_interface_name=$(get_route_iface "$send_wol_ip_address")
+    send_wol_broadcast_address=$(get_broadcast "$send_wol_interface_name")
 
-    [ -n "$broadcast_address" ] || broadcast_address="255.255.255.255"
+    [ -n "$send_wol_broadcast_address" ] || send_wol_broadcast_address="255.255.255.255"
 
     [ "$DEBUG" = 1 ] && {
-        echo "Interfesz       : ${interface_name:-ismeretlen}"
-        echo "Broadcast       : $broadcast_address"
+        echo "Interfesz       : ${send_wol_interface_name:-ismeretlen}"
+        echo "Broadcast       : $send_wol_broadcast_address"
     }
 
     if have wakeonlan; then
-        send_with_wakeonlan "$broadcast_address" "$mac_address"
+        send_with_wakeonlan "$send_wol_broadcast_address" "$send_wol_mac_address"
         return $?
     fi
 
     if have etherwake; then
-        send_with_etherwake "$interface_name" "$mac_address"
+        send_with_etherwake "$send_wol_interface_name" "$send_wol_mac_address"
         return $?
     fi
 
     if have wakelan; then
-        send_with_wakelan "$mac_address"
+        send_with_wakelan "$send_wol_mac_address"
         return $?
     fi
 
@@ -203,20 +203,20 @@ print_usage()
 
 verify_mac_addresses()
 {
-    current_mac="$1"
-    saved_mac="$2"
+    verify_current_mac="$1"
+    verify_saved_mac="$2"
 
-    [ -n "$current_mac" ] || return 0
-    [ -n "$saved_mac" ] || return 0
+    [ -n "$verify_current_mac" ] || return 0
+    [ -n "$verify_saved_mac" ] || return 0
 
-    current_mac_normalized=$(normalize_mac "$current_mac")
-    saved_mac_normalized=$(normalize_mac "$saved_mac")
+    verify_current_mac_normalized=$(normalize_mac "$verify_current_mac")
+    verify_saved_mac_normalized=$(normalize_mac "$verify_saved_mac")
 
-    if [ "$current_mac_normalized" != "$saved_mac_normalized" ]; then
+    if [ "$verify_current_mac_normalized" != "$verify_saved_mac_normalized" ]; then
         echo
         echo "FIGYELEM: MAC-CIM ELTERES!"
-        echo "  neighbour : $current_mac"
-        echo "  /etc/hosts: $saved_mac"
+        echo "  neighbour : $verify_current_mac"
+        echo "  /etc/hosts: $verify_saved_mac"
         echo "A WOL csomagot nem kuldom el."
         return 2
     fi
@@ -224,13 +224,13 @@ verify_mac_addresses()
 
 select_wol_mac()
 {
-    current_mac="$1"
-    saved_mac="$2"
+    select_current_mac="$1"
+    select_saved_mac="$2"
 
-    if [ -n "$current_mac" ]; then
-        echo "$current_mac"
-    elif [ -n "$saved_mac" ]; then
-        echo "$saved_mac"
+    if [ -n "$select_current_mac" ]; then
+        echo "$select_current_mac"
+    elif [ -n "$select_saved_mac" ]; then
+        echo "$select_saved_mac"
     else
         return 1
     fi
