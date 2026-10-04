@@ -125,6 +125,43 @@ helyi adatkinyerés maradhat a shell kódban, ha ettől a program olvashatóbb.
 A fontos cél az, hogy ugyanaz a WOL-specifikus parserlogika ne legyen több
 helyen külön implementálva.
 
+### AWK dokumentációs konvenció
+
+Az AWK függvényekhez JavaDoc-szerű, egységes dokumentációs blokkot használunk,
+amikor a függvény működése, paraméterei, lokális változói vagy visszatérési
+értéke nem teljesen magától értetődő.
+
+A dokumentáció szükség szerint a következő részeket tartalmazza:
+
+```text
+##
+# Röviden: mit csinál és miért.
+#
+# Parameters:
+#   ...
+#
+# Local variables:
+#   ...
+#
+# Returns:
+#   ...
+#
+```
+
+A komment nem ismétli meg soronként a kódot. Elsősorban a szerződést és azokat
+a döntéseket magyarázza, amelyek pusztán a megvalósításból nem nyilvánvalók.
+
+POSIX AWK-ban nincs külön `local` kulcsszó. A függvény valódi paramétereit és
+a lokális változóként használt további paramétereket a szokásos nagyobb
+szóközzel választjuk el, például:
+
+```awk
+function line_contains_host_name(expected_host_name,    field_index)
+```
+
+Itt az `expected_host_name` bemeneti paraméter, míg a `field_index` a
+függvény lokális változója.
+
 ## 6. Shell és AWK felelőssége
 
 A shell réteg feladata elsősorban:
