@@ -75,7 +75,7 @@ get_ip()
         get_ip_address=$(awk -v mode=host_ip -v host_name="$get_ip_host_name" -f "$AWK_LIB" "$HOSTS_FILE")
     fi
 
-    echo "$get_ip_address"
+    printf '%s\n' "$get_ip_address"
 }
 
 # Az adott host megjegyzeseben megkeresi az elso Ethernet MAC-et.
@@ -100,12 +100,12 @@ get_current_mac()
             awk -v mode=arp_mac -f "$NETWORK_AWK")
     fi
 
-    echo "$current_mac_address"
+    printf '%s\n' "$current_mac_address"
 }
 
 normalize_mac()
 {
-    echo "$1" | tr 'A-F' 'a-f'
+    printf '%s\n' "$1" | tr 'A-F' 'a-f'
 }
 
 get_route_iface()
@@ -261,9 +261,9 @@ select_wol_mac()
     select_saved_mac="$2"
 
     if [ -n "$select_current_mac" ]; then
-        echo "$select_current_mac"
+        printf '%s\n' "$select_current_mac"
     elif [ -n "$select_saved_mac" ]; then
-        echo "$select_saved_mac"
+        printf '%s\n' "$select_saved_mac"
     else
         return 1
     fi
