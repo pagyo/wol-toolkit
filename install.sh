@@ -12,6 +12,11 @@ COMMAND_LINK="$PREFIX/bin/wol"
 COMPLETION_DIR="$SYSCONFDIR/bash_completion.d"
 COMPLETION_FILE="$COMPLETION_DIR/wol"
 
+[ "$(id -u)" = 0 ] || [ -n "${WOL_INSTALL_PREFIX:-}" ] || {
+    echo "HIBA: rootkent futtasd: sudo ./install.sh" >&2
+    exit 1
+}
+
 . "$BASE/lib/install-common.sh"
 
 TARGET_VERSION=$(read_metadata_file "$BASE/VERSION") || {
