@@ -12,6 +12,8 @@ COMMAND_LINK="$PREFIX/bin/wol"
 COMPLETION_DIR="$SYSCONFDIR/bash_completion.d"
 COMPLETION_FILE="$COMPLETION_DIR/wol"
 
+. "$BASE/lib/install-common.sh"
+
 [ "$(id -u)" = 0 ] || [ -n "${WOL_INSTALL_PREFIX:-}" ] || {
     echo "HIBA: rootkent futtasd: sudo ./install.sh" >&2
     exit 1
@@ -52,6 +54,31 @@ case "$WOL_INSTALLED_KIND" in
         exit 1
         ;;
     none)
+        ;;
+esac
+
+TARGET_VERSION=$(read_metadata_file "$BASE/VERSION") || { echo "HIBA: VERSION nem olvashato." >&2; exit 1; }
+TARGET_RELEASE=$(read_metadata_file "$BASE/RELEASE") || { echo "HIBA: RELEASE nem olvashato." >&2; exit 1; }
+
+detect_installed_wol
+case "$WOL_INSTALLED_KIND" in
+    current)
+        printf 'Telepitett WOL Toolkit: v%s r%s\n' "$WOL_INSTALLED_VERSION" "$WOL_INSTALLED_RELEASE"
+        printf 'Telepitendo WOL Toolkit: v%s r%s\n' "$TARGET_VERSION" "$TARGET_RELEASE"
+        if installed_is_same_or_newer; then
+            echo "Azonos vagy ujabb WOL Toolkit van telepitve. Nincs teendo."
+            exit 0
+        fi
+        remove_detected_wol
+        ;;
+    legacy)
+        printf 'Korabbi WOL Toolkit azonositva: v%s (legacy)\n' "$WOL_INSTALLED_VERSION"
+        remove_detected_wol
+        ;;
+    unknown)
+        echo "HIBA: a meglevo wol telepites nem azonosithato biztonsagosan." >&2
+        echo "A telepito nem modositott semmit." >&2
+        exit 1
         ;;
 esac
 
