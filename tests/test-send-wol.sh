@@ -1,0 +1,123 @@
+#!/bin/sh
+# Characterization tests for WOL backend selection and packet sending.
+# Fake network/WOL commands are injected through PATH; no real packet is sent.
+
+set -u
+
+BASE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+WOL="$BASE/bin/wol.sh"
+HOSTS="$BASE/tests/fixtures/hosts"
+TMP_ROOT="${TMPDIR:-/tmp}/wol-toolkit-send-test-$$"
+FAKE_BIN="$TMP_ROOT/bin"
+CALLS="$TMP_ROOT/calls"
+
+PASS=0
+FAIL=0
+
+cleanup()
+{
+    rm -rf "$TMP_ROOT"
+}
+trap cleanup EXIT HUP INT TERM
+
+pass()
+{
+    PASS=$((PASS + 1))
+    printf 'PASS: %s\n' "$1"
+}
+
+fail()
+{
+    FAIL=$((FAIL + 1))
+    printf 'FAIL: %s\n' "$1" >&2
+}
+
+expect_eq()
+{
+    test_name="$1"
+    expected="$2"
+    actual="$3"
+
+    if [ "$actual" = "$expected" ]; then
+        pass "$test_name"
+    else
+        fail "$test_name"
+        printf '  expected: <%s>\n' "$expected" >&2
+        printf '  actual  : <%s>\n' "$actual" >&2
+    fi
+}
+
+make_fake()
+{
+    command_name="$1"
+    body="$2"
+
+    {
+        printf '%s\n' '#!/bin/sh'
+        printf '%s\n' "$body"
+    } > "$FAKE_BIN/$command_name"
+    chmod +x "$FAKE_BIN/$command_name"
+}
+
+reset_fakes()
+{
+    rm -rf "$FAKE_BIN"
+    mkdir -p "$FAKE_BIN"
+    : > "$CALLS"
+
+    make_fake getent 'exit 1'
+    make_fake ip 'case "$1 $2 $3" in
+"neigh show 192.0.2.10") exit 0 ;;
+"route get 192.0.2.10") echo "192.0.2.10 via 192.0.2.1 dev eth0 src 192.0.2.2" ;;
+"-4 addr show") echo "inet 192.0.2.2/24 brd 192.0.2.255 scope global eth0" ;;
+esac'
+    make_fake arp 'exit 0'
+    make_fake sleep 'exit 0'
+}
+
+run_wol()
+{
+    PATH="$FAKE_BIN:/usr/bin:/bin" CALLS="$CALLS" HOSTS_FILE="$HOSTS" "$WOL" desktop >/dev/null 2>&1
+}
+
+mkdir -p "$FAKE_BIN"
+
+reset_fakes
+make_fake wakeonlan 'printf "wakeonlan %s\n" "$*" >> "$CALLS"'
+run_wol
+status=$?
+expect_eq "wakeonlan: exit status" "0" "$status"
+expected=$(cat <<'EOF'
+wakeonlan -i 192.0.2.255 -p 9 AA:BB:CC:DD:EE:01
+wakeonlan -i 192.0.2.255 -p 9 AA:BB:CC:DD:EE:01
+wakeonlan -i 255.255.255.255 -p 9 AA:BB:CC:DD:EE:01
+EOF
+)
+expect_eq "wakeonlan: specific and fallback broadcasts" "$expected" "$(cat "$CALLS")"
+
+reset_fakes
+make_fake etherwake 'printf "etherwake %s\n" "$*" >> "$CALLS"'
+run_wol
+status=$?
+expect_eq "etherwake: exit status" "0" "$status"
+expected=$(cat <<'EOF'
+etherwake -i eth0 AA:BB:CC:DD:EE:01
+etherwake -i eth0 AA:BB:CC:DD:EE:01
+EOF
+)
+expect_eq "etherwake: interface and duplicate send" "$expected" "$(cat "$CALLS")"
+
+reset_fakes
+make_fake wakelan 'printf "wakelan %s\n" "$*" >> "$CALLS"'
+run_wol
+status=$?
+expect_eq "wakelan: exit status" "0" "$status"
+expected=$(cat <<'EOF'
+wakelan -m AA:BB:CC:DD:EE:01
+wakelan -m AA:BB:CC:DD:EE:01
+EOF
+)
+expect_eq "wakelan: duplicate send" "$expected" "$(cat "$CALLS")"
+
+printf '\nResult: %s passed, %s failed\n' "$PASS" "$FAIL"
+[ "$FAIL" -eq 0 ]
