@@ -16,6 +16,14 @@ CALLS="$TMP_ROOT/calls"
 PASS=0
 FAIL=0
 
+##
+# Removes all temporary fake commands, fixtures and call logs created by this suite.
+#
+# Side effects:
+#   Deletes TMP_ROOT on exit or interruption.
+# Returns:
+#   Exit status of rm; trap callers do not depend on it.
+#
 cleanup()
 {
     rm -rf "$TMP_ROOT"
@@ -34,6 +42,18 @@ fail()
     printf 'FAIL: %s\n' "$1" >&2
 }
 
+##
+# Records a test assertion comparing two strings exactly.
+#
+# Parameters:
+#   $1  Test name.
+#   $2  Expected value.
+#   $3  Actual value.
+# Side effects:
+#   Updates PASS or FAIL and prints diagnostics.
+# Returns:
+#   0; failures are accumulated rather than terminating the suite.
+#
 expect_eq()
 {
     test_name="$1"
@@ -49,6 +69,17 @@ expect_eq()
     fi
 }
 
+##
+# Creates one executable fake command used to isolate network/WOL behavior.
+#
+# Parameters:
+#   $1  Command name.
+#   $2  POSIX shell body written after the shebang.
+# Side effects:
+#   Writes an executable file under FAKE_BIN.
+# Returns:
+#   Exit status of chmod.
+#
 make_fake()
 {
     command_name="$1"
@@ -61,6 +92,14 @@ make_fake()
     chmod +x "$FAKE_BIN/$command_name"
 }
 
+##
+# Recreates a deterministic fake PATH with neutral network commands.
+#
+# Side effects:
+#   Rebuilds FAKE_BIN and truncates the backend call log.
+# Returns:
+#   0 on success.
+#
 reset_fakes()
 {
     rm -rf "$FAKE_BIN"
@@ -82,12 +121,28 @@ esac'
     ln -s "$(command -v tr)" "$FAKE_BIN/tr"
 }
 
+##
+# Runs the desktop wake workflow against the fake command environment.
+#
+# Parameters:
+#   $1  Optional hosts fixture; defaults to the standard HOSTS fixture.
+# Side effects:
+#   Executes bin/wol.sh with fake PATH and suppresses user output.
+# Returns:
+#   Exit status of wol.sh.
+#
 run_wol()
 {
     test_hosts="${1:-$HOSTS}"
     PATH="$FAKE_BIN" CALLS="$CALLS" HOSTS_FILE="$test_hosts" "$WOL" desktop >/dev/null 2>&1
 }
 
+##
+# Runs the machine-readable version command in the restricted fake PATH.
+#
+# Returns:
+#   Exit status of wol.sh; version text is written to stdout.
+#
 run_version()
 {
     PATH="$FAKE_BIN" "$WOL" --version
