@@ -266,7 +266,9 @@ A tesztkészlet külön ellenőrzi többek között:
 - a WOL backendek küldési szerződését fake parancsokkal;
 - a telepítést, eltávolítást és symlinkes futást;
 - a VERSION/RELEASE frissítési döntéseket;
-- a legacy v1.0–v1.3 felismerést és frissítést.
+- a legacy v1.0–v1.3 felismerést és frissítést;
+- a release-csomag felépítését, az automatikus RC-sorszámozást, a final ágat,
+  a RELEASE dátumkezelését és a végleges Git tag utáni tiltást.
 
 A közvetlenül futtatható scripteket Git executable (`+x`) jogosultsággal
 tartjuk nyilván. A runner maga is POSIX `/bin/sh` kompatibilis.
@@ -294,6 +296,9 @@ A `DESIGN.md` csak a jelenlegi architektúrát és a tartós tervezési
 döntéseket tartalmazza. A jövőbeli munkát nem „tervezett” fejezetekben
 halmozzuk benne.
 
+A `RELEASE.md` a WOL Toolkit-specifikus verziózási és disztribúciós
+csomagkészítési folyamat tartós dokumentációja.
+
 A `TODO.md` kizárólag a még nyitott feladatok listája. Ha egy feladat
 elkészül, kivesszük a TODO-ból; ha a megoldás tartósan fontos, az eredményét a
-DESIGN vagy a README dokumentálja.
+DESIGN, RELEASE vagy README dokumentálja.
