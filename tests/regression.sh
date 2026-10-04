@@ -9,6 +9,8 @@ BASE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WOL="$BASE/bin/wol.sh"
 HOSTS="$BASE/tests/fixtures/hosts"
 HOSTS_NO_WOL="$BASE/tests/fixtures/hosts-no-wol"
+VERSION_FILE="$BASE/VERSION"
+RELEASE_FILE="$BASE/RELEASE"
 
 PASS=0
 FAIL=0
@@ -80,6 +82,11 @@ expect_not_contains()
     exit 1
 }
 
+version_output=$("$WOL" --version)
+status=$?
+expect_eq "--version exit status" "0" "$status"
+expect_eq "--version machine-readable output" "v1.3 r20261004" "$version_output"
+
 # --complete is the safest public parser interface: it does not resolve hosts
 # and never sends a magic packet.
 completion=$(HOSTS_FILE="$HOSTS" "$WOL" --complete)
@@ -107,6 +114,7 @@ expect_not_contains "commented-out host is excluded" "$completion" "commented-ou
 listing=$(HOSTS_FILE="$HOSTS" "$WOL")
 status=$?
 expect_eq "host listing exit status" "0" "$status"
+expect_contains "normal run shows banner" "$listing" "WOL Toolkit v1.3 r20261004 - pagyo & ChatGPT"
 expect_contains "plain Ethernet MAC" "$listing" "AA:BB:CC:DD:EE:01"
 expect_contains "MAC after Wi-Fi MAC" "$listing" "BB:CC:DD:EE:FF:03"
 expect_contains "mixed-case WiFi marker" "$listing" "CC:DD:EE:FF:00:07"
