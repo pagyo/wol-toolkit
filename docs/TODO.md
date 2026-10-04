@@ -6,7 +6,6 @@ gyökérben található `README.md`-be kerül.
 
 ## Következő kiadás előtt
 
-- Teljes Clean Code audit a refaktorálás után.
 - A teljes regressziós tesztkészlet futtatása Linux Mint alatt, majd lehetőség
   szerint valódi Synology DSM környezetben is.
 - A következő kiadás előtt a `VERSION` emelése 1.4-re és a `RELEASE`
