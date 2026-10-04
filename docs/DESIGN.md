@@ -306,14 +306,27 @@ WOL Toolkit v1.3 r20261004 - pagyo & ChatGPT
 ```
 
 A verzió- és release-adatokat nem hardcode-oljuk a shell-kódban. A program a
-`VERSION` és `RELEASE` fájlból olvassa be őket, és egy központi
-`print_version()` jellegű függvény állítja elő a megjelenítendő szöveget.
-Ugyanezt az azonosítót később a `wol --version` opció is használhatja.
+`VERSION` és `RELEASE` fájlból olvassa be őket. A normál, embernek szánt
+programazonosító (logo/banner) formája:
 
-A programazonosító (logo/banner) **minden normál `wol` futáskor megjelenik**, nem
-csak a `--version` opciónál. Kivétel a gépi interfésznek tekintett `--complete`:
-annak kimenete továbbra is kizárólag a completion adatokat tartalmazhatja, ezért
-a banner ott nem jelenhet meg.
+```text
+WOL Toolkit v1.3 r20261004 - pagyo & ChatGPT
+```
+
+A banner **minden normál `wol` futáskor megjelenik**.
+
+A `wol --version` ezzel szemben stabil, tömör, automatizálható interfész.
+Kimenete kizárólag a verzió- és release-azonosító, például:
+
+```text
+v1.3 r20261004
+```
+
+A `--version` nem ír ki bannert vagy más szöveget, nem végez hálózati
+műveletet, és nem dolgozza fel a hosts fájlt.
+
+A `--complete` szintén gépi interfész: kimenete kizárólag a completion
+adatokat tartalmazhatja, ezért ott sem jelenik meg banner.
 
 A végleges szövegformátumot a RELEASE-mechanizmus bevezetésekor rögzítjük; a
 jelenlegi preferált forma a fenti `pagyo & ChatGPT` változat.
