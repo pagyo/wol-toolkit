@@ -6,8 +6,8 @@ Az elkészült megoldások tartós dokumentációja a `DESIGN.md`, a
 
 ## Következő kiadás előtt
 
-- Az `1.4.0-rc1` elkészítése az új automatikus RELEASE commit + helyi
-  Git tag release-folyamattal.
+- Az `1.4.0-rc1` elkészítése az új remote-aware RC-sorszámozással,
+  automatikus RELEASE commit + helyi Git tag release-folyamattal.
 - Az elkészült RC helyi tagjának kézi pusholása a beállított távoli
   repositorykba.
 - Az RC kipróbálása lehetőség szerint valódi Synology DSM környezetben is.
