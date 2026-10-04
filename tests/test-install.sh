@@ -1,0 +1,75 @@
+#!/bin/sh
+# Integration test for install.sh and uninstall.sh using temporary directories.
+
+set -u
+
+BASE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+TMP_ROOT="${TMPDIR:-/tmp}/wol-toolkit-install-test-$$"
+PREFIX="$TMP_ROOT/usr/local"
+SYSCONFDIR="$TMP_ROOT/etc"
+
+PASS=0
+FAIL=0
+
+cleanup()
+{
+    rm -rf "$TMP_ROOT"
+}
+trap cleanup EXIT HUP INT TERM
+
+pass()
+{
+    PASS=$((PASS + 1))
+    printf 'PASS: %s\n' "$1"
+}
+
+fail()
+{
+    FAIL=$((FAIL + 1))
+    printf 'FAIL: %s\n' "$1" >&2
+}
+
+expect_file()
+{
+    if [ -f "$2" ]; then pass "$1"; else fail "$1"; fi
+}
+
+expect_symlink()
+{
+    if [ -L "$2" ] && [ "$(readlink "$2")" = "$3" ]; then
+        pass "$1"
+    else
+        fail "$1"
+    fi
+}
+
+expect_absent()
+{
+    if [ ! -e "$2" ] && [ ! -L "$2" ]; then pass "$1"; else fail "$1"; fi
+}
+
+mkdir -p "$SYSCONFDIR/bash_completion.d"
+
+WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh" >/dev/null
+
+expect_file "install: main program" "$PREFIX/share/wol-toolkit/bin/wol.sh"
+expect_file "install: hosts awk module" "$PREFIX/share/wol-toolkit/lib/wol.awk"
+expect_file "install: network awk module" "$PREFIX/share/wol-toolkit/lib/network.awk"
+expect_file "install: VERSION" "$PREFIX/share/wol-toolkit/VERSION"
+expect_file "install: Bash completion" "$SYSCONFDIR/bash_completion.d/wol"
+expect_symlink "install: wol command symlink" "$PREFIX/bin/wol" "../share/wol-toolkit/bin/wol.sh"
+
+completion=$(HOSTS_FILE="$BASE/tests/fixtures/hosts" "$PREFIX/bin/wol" --complete)
+case "$completion" in
+    *desktop*nas*ethernet-first*) pass "install: symlinked command finds AWK modules" ;;
+    *) fail "install: symlinked command finds AWK modules" ;;
+esac
+
+WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/uninstall.sh" >/dev/null
+
+expect_absent "uninstall: command removed" "$PREFIX/bin/wol"
+expect_absent "uninstall: application directory removed" "$PREFIX/share/wol-toolkit"
+expect_absent "uninstall: completion removed" "$SYSCONFDIR/bash_completion.d/wol"
+
+printf '\nResult: %s passed, %s failed\n' "$PASS" "$FAIL"
+[ "$FAIL" -eq 0 ]
