@@ -235,7 +235,9 @@ hash-e eltér, ezért szintén ismeretlenként marad érintetlen.
 
 A történeti tagek eredeti főprogramjai teszt-fixture-ként is szerepelnek, így
 a legacy upgrade és uninstall nem csak mesterséges hash-értékekkel van
-tesztelve.
+tesztelve. Külön regressziós teszt védi azt is, hogy egy kézzel módosított
+legacy fájl, illetve a hash-számítás elérhetetlensége ne vezethessen
+azonosításhoz vagy automatikus törléshez.
 
 ## 9. Tesztelési stratégia
 
