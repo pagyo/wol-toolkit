@@ -1,10 +1,10 @@
 #!/bin/sh
 # Shared installation detection/removal helpers for WOL Toolkit.
 
-LEGACY_V10_SHA256="fd91718dc84b6de06350869e020d5f9c0ea32a10ae6d15d6b6968cc082edf7d1"
-LEGACY_V11_SHA256="7a90608a2cab0dde930ec9c0840f51f0265882da8a9f67a5a09f35932b16aa97"
-LEGACY_V12_SHA256="3844a5aa6503d225931829c47ece7eb125f0b28f1858aee02687b5a1d1600bfc"
-LEGACY_V13_SHA256="a18d52a366723eaff300f33bc4e9a6aa8e7cdf901b9fdf8a538ced9fbd7b409d"
+LEGACY_V1_0_SHA256="fd91718dc84b6de06350869e020d5f9c0ea32a10ae6d15d6b6968cc082edf7d1"
+LEGACY_V1_1_SHA256="7a90608a2cab0dde930ec9c0840f51f0265882da8a9f67a5a09f35932b16aa97"
+LEGACY_V1_2_SHA256="3844a5aa6503d225931829c47ece7eb125f0b28f1858aee02687b5a1d1600bfc"
+LEGACY_V1_3_SHA256="a18d52a366723eaff300f33bc4e9a6aa8e7cdf901b9fdf8a538ced9fbd7b409d"
 
 calculate_sha256()
 {
@@ -29,10 +29,10 @@ identify_legacy_version()
     identify_legacy_hash=$(calculate_sha256 "$identify_legacy_file") || return 1
 
     case "$identify_legacy_hash" in
-        "$LEGACY_V10_SHA256") printf '%s\n' "1.0" ;;
-        "$LEGACY_V11_SHA256") printf '%s\n' "1.1" ;;
-        "$LEGACY_V12_SHA256") printf '%s\n' "1.2" ;;
-        "$LEGACY_V13_SHA256") printf '%s\n' "1.3" ;;
+        "$LEGACY_V1_0_SHA256") printf '%s\n' "1.0" ;;
+        "$LEGACY_V1_1_SHA256") printf '%s\n' "1.1" ;;
+        "$LEGACY_V1_2_SHA256") printf '%s\n' "1.2" ;;
+        "$LEGACY_V1_3_SHA256") printf '%s\n' "1.3" ;;
         *) return 1 ;;
     esac
 }
