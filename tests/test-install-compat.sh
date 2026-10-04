@@ -13,18 +13,21 @@ COMPLETION_FILE="/unused/completion"
 PASS=0
 FAIL=0
 
+# Records one successful compatibility assertion. Parameter $1 is its name.
 pass()
 {
     PASS=$((PASS + 1))
     printf 'PASS: %s\n' "$1"
 }
 
+# Records one failed compatibility assertion. Parameter $1 is its name.
 fail()
 {
     FAIL=$((FAIL + 1))
     printf 'FAIL: %s\n' "$1" >&2
 }
 
+# Compares expected $2 with actual $3; $1 is the assertion name.
 check_equal()
 {
     check_equal_name="$1"
@@ -40,6 +43,7 @@ check_equal()
     fi
 }
 
+# Test double: returns TEST_HASH instead of hashing a real file.
 calculate_sha256()
 {
     printf '%s\n' "$TEST_HASH"
