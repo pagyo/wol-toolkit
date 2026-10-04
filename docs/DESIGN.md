@@ -308,6 +308,11 @@ A verzió- és release-adatokat nem hardcode-oljuk a shell-kódban. A program a
 `print_version()` jellegű függvény állítja elő a megjelenítendő szöveget.
 Ugyanezt az azonosítót később a `wol --version` opció is használhatja.
 
+A programazonosító (logo/banner) **minden normál `wol` futáskor megjelenik**, nem
+csak a `--version` opciónál. Kivétel a gépi interfésznek tekintett `--complete`:
+annak kimenete továbbra is kizárólag a completion adatokat tartalmazhatja, ezért
+a banner ott nem jelenhet meg.
+
 A végleges szövegformátumot a RELEASE-mechanizmus bevezetésekor rögzítjük; a
 jelenlegi preferált forma a fenti `pagyo & ChatGPT` változat.
 
