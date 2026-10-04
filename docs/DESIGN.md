@@ -282,3 +282,17 @@ Ha `mode` nélkül indítjuk, röviden bemutatja saját célját, felsorolja a
 publikus módokat és kiírja azok használatát. A közvetlenül futtatható AWK
 programot ugyanúgy Git executable (`+x`) jogosultsággal tartjuk nyilván,
 mint a közvetlenül futtatható shell scripteket.
+
+## VERSION és RELEASE
+
+A projekt jelenleg a `VERSION` fájlban tartja a verziószámot.
+
+Későbbi feladatként bevezetünk egy külön, repository gyökerében található
+`RELEASE` fájlt is. A `VERSION` és a `RELEASE` szerepét külön kell tartani:
+a pontos formátumot, jelentést és a programból történő felhasználást a
+bevezetéskor rögzítjük. Az installernek majd a `RELEASE` fájlt is az
+alkalmazás saját könyvtárába kell telepítenie a `VERSION` mellé.
+
+Ezt a változtatást a jelenlegi Clean Code refaktorálás után, külön lépésként
+vezetjük be, megfelelő tesztekkel.
+
