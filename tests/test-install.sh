@@ -56,8 +56,17 @@ expect_file "install: main program" "$PREFIX/share/wol-toolkit/bin/wol.sh"
 expect_file "install: hosts awk module" "$PREFIX/share/wol-toolkit/lib/wol.awk"
 expect_file "install: network awk module" "$PREFIX/share/wol-toolkit/lib/network.awk"
 expect_file "install: VERSION" "$PREFIX/share/wol-toolkit/VERSION"
+expect_file "install: RELEASE" "$PREFIX/share/wol-toolkit/RELEASE"
 expect_file "install: Bash completion" "$SYSCONFDIR/bash_completion.d/wol"
 expect_symlink "install: wol command symlink" "$PREFIX/bin/wol" "../share/wol-toolkit/bin/wol.sh"
+
+installed_version=$("$PREFIX/bin/wol" --version)
+if [ "$installed_version" = "v1.3 r20261004" ]; then
+    pass "install: version metadata is usable"
+else
+    fail "install: version metadata is usable"
+    printf '  actual: <%s>\n' "$installed_version" >&2
+fi
 
 completion=$(HOSTS_FILE="$BASE/tests/fixtures/hosts" "$PREFIX/bin/wol" --complete)
 case "$completion" in
