@@ -12,6 +12,26 @@ TODAY=$(date '+%Y%m%d')
 PASS=0
 FAIL=0
 TEST_ROOT=""
+REMOTE_ONE=""
+REMOTE_TWO=""
+
+prepare_test_remotes()
+{
+    REMOTE_ONE="$TEST_ROOT/remote-one.git"
+    REMOTE_TWO="$TEST_ROOT/remote-two.git"
+    git init -q --bare "$REMOTE_ONE" || exit 1
+    git init -q --bare "$REMOTE_TWO" || exit 1
+    git -C "$TEST_REPO" remote remove origin
+    git -C "$TEST_REPO" remote add origin "$REMOTE_ONE"
+    git -C "$TEST_REPO" remote set-url --add --push origin "$REMOTE_ONE"
+    git -C "$TEST_REPO" remote set-url --add --push origin "$REMOTE_TWO"
+}
+
+publish_test_tag()
+{
+    git -C "$TEST_REPO" push -q "$REMOTE_ONE" "$1"
+    git -C "$TEST_REPO" push -q "$REMOTE_TWO" "$1"
+}
 
 ##
 # Records one successful package-builder assertion.
@@ -75,6 +95,7 @@ prepare_test_repository()
     printf '%s\n' "19000101" > "$TEST_REPO/RELEASE"
     git -C "$TEST_REPO" add VERSION RELEASE
     git -C "$TEST_REPO" commit -q -m "test: prepare synthetic release version"
+    prepare_test_remotes
 }
 
 ##
@@ -196,33 +217,57 @@ RC1_TAG="v$TEST_VERSION-rc1"
     pass "RC build creates local rc1 tag on release commit" ||
     fail "RC build creates local rc1 tag on release commit"
 
-# With rc1 tagged, the next build is rc2. Same-day RELEASE needs no empty commit.
+# A local-only rc1 is not published: rebuilding reuses rc1 and replaces its tag.
+FIRST_RC1_TARGET=$(git -C "$TEST_REPO" rev-parse "$RC1_TAG^{}")
+printf '\n# local rebuild marker\n' >> "$TEST_REPO/README.md"
+git -C "$TEST_REPO" add README.md
+git -C "$TEST_REPO" commit -q -m "test: change source before local RC rebuild"
+REBUILD_HEAD=$(git -C "$TEST_REPO" rev-parse HEAD)
+RC1_REBUILD_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc)
+[ "$(git -C "$TEST_REPO" rev-parse "$RC1_TAG^{}")" = "$REBUILD_HEAD" ] &&
+    pass "unpublished local rc1 tag is replaced on rebuild" ||
+    fail "unpublished local rc1 tag is replaced on rebuild"
+[ "$(git -C "$TEST_REPO" rev-parse "$RC1_TAG^{}")" != "$FIRST_RC1_TARGET" ] &&
+    pass "unpublished local rc1 keeps its RC number" ||
+    fail "unpublished local rc1 keeps its RC number"
+case "$RC1_REBUILD_OUTPUT" in
+    *"még nem publikált helyi tag"*"$RC1_TAG"*) pass "local RC rebuild is reported" ;;
+    *) fail "local RC rebuild is reported" ;;
+esac
+
+publish_test_tag "$RC1_TAG"
 RC2_PACKAGE="wol-toolkit-$TEST_VERSION-rc2-r$TODAY"
 RC2_ARCHIVE="$TEST_REPO/dist/$RC2_PACKAGE.tar.gz"
 BEFORE_RC2=$(git -C "$TEST_REPO" rev-parse HEAD)
 RC2_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc)
-[ -f "$RC2_ARCHIVE" ] &&
-    pass "RC tag increments rc1 to rc2" ||
-    fail "RC tag increments rc1 to rc2"
-
+[ -f "$RC2_ARCHIVE" ] && pass "published RC increments rc1 to rc2" || fail "published RC increments rc1 to rc2"
 AFTER_RC2=$(git -C "$TEST_REPO" rev-parse HEAD)
-[ "$AFTER_RC2" = "$BEFORE_RC2" ] &&
-    pass "unchanged RELEASE does not create empty commit" ||
-    fail "unchanged RELEASE does not create empty commit"
-
+[ "$AFTER_RC2" = "$BEFORE_RC2" ] && pass "unchanged RELEASE does not create empty commit" || fail "unchanged RELEASE does not create empty commit"
 case "$RC2_OUTPUT" in
-    *"A RELEASE nem változott, ezért új RELEASE commit nem készült."*)
-        pass "same-day RC output reports no RELEASE commit"
-        ;;
-    *)
-        fail "same-day RC output reports no RELEASE commit"
-        ;;
+    *"A RELEASE nem változott, ezért új RELEASE commit nem készült."*) pass "same-day RC output reports no RELEASE commit" ;;
+    *) fail "same-day RC output reports no RELEASE commit" ;;
 esac
-
 RC2_TAG="v$TEST_VERSION-rc2"
-[ "$(git -C "$TEST_REPO" rev-parse "$RC2_TAG^{}" 2>/dev/null)" = "$AFTER_RC2" ] &&
-    pass "RC build creates local rc2 tag" ||
-    fail "RC build creates local rc2 tag"
+[ "$(git -C "$TEST_REPO" rev-parse "$RC2_TAG^{}" 2>/dev/null)" = "$AFTER_RC2" ] && pass "RC build creates local rc2 tag" || fail "RC build creates local rc2 tag"
+
+git -C "$TEST_REPO" push -q "$REMOTE_ONE" "$RC2_TAG"
+if PARTIAL_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc 2>&1); then fail "partial remote publication blocks release build"; else pass "partial remote publication blocks release build"; fi
+case "$PARTIAL_OUTPUT" in
+    *"HIBA:"*"git push"*"$REMOTE_TWO"*"$RC2_TAG"*) pass "partial publication error includes repair push command" ;;
+    *) fail "partial publication error includes repair push command" ;;
+esac
+git -C "$TEST_REPO" push -q "$REMOTE_TWO" "$RC2_TAG"
+
+git -C "$TEST_REPO" remote set-url --delete --push origin "$REMOTE_TWO"
+BROKEN_REMOTE="$TEST_ROOT/missing-remote.git"
+git -C "$TEST_REPO" remote set-url --add --push origin "$BROKEN_REMOTE"
+if UNREACHABLE_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc 2>&1); then fail "unreachable push target blocks release build"; else pass "unreachable push target blocks release build"; fi
+case "$UNREACHABLE_OUTPUT" in
+    *"HIBA:"*"git ls-remote --tags"*"$BROKEN_REMOTE"*) pass "unreachable remote error includes inspection command" ;;
+    *) fail "unreachable remote error includes inspection command" ;;
+esac
+git -C "$TEST_REPO" remote set-url --delete --push origin "$BROKEN_REMOTE"
+git -C "$TEST_REPO" remote set-url --add --push origin "$REMOTE_TWO"
 
 # Final package has no channel marker and creates the final local tag.
 FINAL_PACKAGE="wol-toolkit-$TEST_VERSION-r$TODAY"
