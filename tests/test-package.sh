@@ -169,7 +169,12 @@ git -C "$TEST_REPO" checkout -- README.md
 RC1_PACKAGE="wol-toolkit-$TEST_VERSION-rc1-r$TODAY"
 RC1_ARCHIVE="$TEST_REPO/dist/$RC1_PACKAGE.tar.gz"
 BEFORE_RC1=$(git -C "$TEST_REPO" rev-parse HEAD)
-RC1_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc)
+if RC1_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc 2>&1); then
+    pass "initial RC builder exits successfully"
+else
+    fail "initial RC builder exits successfully"
+    printf '%s\n' "$RC1_OUTPUT" >&2
+fi
 assert_archive_contents "$RC1_PACKAGE" "$RC1_ARCHIVE"
 
 case "$RC1_OUTPUT" in
