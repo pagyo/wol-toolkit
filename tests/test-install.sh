@@ -16,29 +16,34 @@ NEWER_RELEASE=$((PROGRAM_RELEASE + 1))
 PASS=0
 FAIL=0
 
+# Removes the temporary installation tree used by this suite.
 cleanup()
 {
     rm -rf "$TMP_ROOT"
 }
 trap cleanup EXIT HUP INT TERM
 
+# Records one successful installer assertion. Parameter $1 is the assertion name.
 pass()
 {
     PASS=$((PASS + 1))
     printf 'PASS: %s\n' "$1"
 }
 
+# Records one failed installer assertion. Parameter $1 is the assertion name.
 fail()
 {
     FAIL=$((FAIL + 1))
     printf 'FAIL: %s\n' "$1" >&2
 }
 
+# Asserts that path $2 is a regular file; $1 is the assertion name.
 expect_file()
 {
     if [ -f "$2" ]; then pass "$1"; else fail "$1"; fi
 }
 
+# Asserts that symlink $2 points exactly to target $3; $1 is the assertion name.
 expect_symlink()
 {
     if [ -L "$2" ] && [ "$(readlink "$2")" = "$3" ]; then
@@ -48,6 +53,7 @@ expect_symlink()
     fi
 }
 
+# Asserts that path $2 is absent, including dangling symlinks; $1 is the assertion name.
 expect_absent()
 {
     if [ ! -e "$2" ] && [ ! -L "$2" ]; then pass "$1"; else fail "$1"; fi
