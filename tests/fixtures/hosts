@@ -1,0 +1,13 @@
+# WOL Toolkit regression test fixture
+# This file intentionally contains parser edge cases.
+
+192.0.2.10 desktop # AA:BB:CC:DD:EE:01
+192.0.2.11 laptop # wifi: AA:BB:CC:DD:EE:02 BB:CC:DD:EE:FF:03
+192.0.2.12 nas aliasnas # BB:CC:DD:EE:FF:04
+192.0.2.13 wifi-only # wifi: AA:BB:CC:DD:EE:05
+192.0.2.14 mixedcase # WiFi : AA:BB:CC:DD:EE:06 CC:DD:EE:FF:00:07
+192.0.2.15 comma-prefix # note, wifi: AA:BB:CC:DD:EE:08 DD:EE:FF:00:11:09
+192.0.2.16 semicolon-prefix # note;wifi:	AA:BB:CC:DD:EE:0A EE:FF:00:11:22:0B
+192.0.2.17 ethernet-first # FF:00:11:22:33:0C wifi: AA:BB:CC:DD:EE:0D
+192.0.2.18 no-comment
+# 192.0.2.19 commented-out # 11:22:33:44:55:66
