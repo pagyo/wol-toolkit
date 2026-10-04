@@ -8,6 +8,5 @@ gyökérben található `README.md`-be kerül.
 
 - A teljes regressziós tesztkészlet futtatása Linux Mint alatt, majd lehetőség
   szerint valódi Synology DSM környezetben is.
-- A következő kiadás előtt a `VERSION` emelése 1.4-re és a `RELEASE`
-  véglegesítése.
+- A `RELEASE` véglegesítése az 1.4 kiadáshoz.
 - Az 1.4 kiadás/tag elkészítése csak a teljes tesztkészlet sikeres futása után.
