@@ -5,6 +5,12 @@
 #
 # Run without mode for usage information.
 
+##
+# Prints the short command-line help for this AWK program.
+#
+# Returns:
+#   No value. The help text is written to standard output.
+#
 function print_help()
 {
     print "wol.awk - WOL Toolkit hosts parser"
@@ -18,13 +24,47 @@ function print_help()
     print "  wol.awk -v mode=complete HOSTS_FILE"
 }
 
-function is_wifi(prefix, normalized_prefix)
+##
+# Checks whether the text immediately preceding a MAC address marks it as Wi-Fi.
+#
+# The comparison is case-insensitive and accepts optional spaces or tabs around
+# the colon. A Wi-Fi marker may start the prefix or follow whitespace, a comma,
+# or a semicolon.
+#
+# Parameters:
+#   prefix              Text preceding the MAC address being examined.
+#
+# Local variables:
+#   normalized_prefix   Lowercase form of prefix used for matching.
+#
+# Returns:
+#   1  if the MAC address is marked as Wi-Fi.
+#   0  otherwise.
+#
+function is_wifi(prefix,    normalized_prefix)
 {
     normalized_prefix = tolower(prefix)
     return (normalized_prefix ~ /(^|[ \t,;])wifi[ \t]*:[ \t]*$/)
 }
 
-function find_ethernet_mac(text, remaining, prefix, ethernet_mac)
+##
+# Finds the first Ethernet MAC address in a hosts-file comment.
+#
+# MAC addresses explicitly preceded by a Wi-Fi marker are skipped. The first
+# MAC address not marked as Wi-Fi is returned.
+#
+# Parameters:
+#   text           Hosts-file comment text to search.
+#
+# Local variables:
+#   remaining      Part of text that has not yet been searched.
+#   prefix         Text immediately preceding the current MAC candidate.
+#   ethernet_mac   Current MAC candidate.
+#
+# Returns:
+#   The first Ethernet MAC address, or an empty string if none is found.
+#
+function find_ethernet_mac(text,    remaining, prefix, ethernet_mac)
 {
     remaining = text
 
@@ -41,7 +81,23 @@ function find_ethernet_mac(text, remaining, prefix, ethernet_mac)
     return ""
 }
 
-function line_contains_host(expected_host_name, field_index)
+##
+# Checks whether the current hosts-file line contains the requested host name.
+#
+# Field 1 is the IP address, so the search starts at field 2. Only fields before
+# the "#" comment delimiter are considered host names or aliases.
+#
+# Parameters:
+#   expected_host_name   Host name or alias to find.
+#
+# Local variables:
+#   field_index          Index of the field currently being examined.
+#
+# Returns:
+#   1  if the host name is present.
+#   0  otherwise.
+#
+function line_contains_host_name(expected_host_name,    field_index)
 {
     for (field_index = 2; field_index <= NF; field_index++) {
         if ($field_index == "#")
@@ -76,7 +132,7 @@ NF < 2 { next }
     hash_position = index($0, "#")
 
     if (mode == "saved_mac") {
-        if (!line_contains_host(host_name))
+        if (!line_contains_host_name(host_name))
             next
 
         if (!hash_position)
