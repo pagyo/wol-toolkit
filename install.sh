@@ -63,6 +63,16 @@ case "$WOL_INSTALLED_KIND" in
         ;;
 esac
 
+##
+# Installs one file with a requested mode, with a cp+chmod fallback for old systems.
+#
+# Parameters:
+#   $1  Source file.
+#   $2  Destination file.
+#   $3  Numeric permission mode.
+# Returns:
+#   Exit status of install/cp/chmod; set -e aborts the installer on failure.
+#
 install_file()
 {
     install_file_src="$1"
