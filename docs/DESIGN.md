@@ -232,3 +232,14 @@ alapú, és a hordozhatóság fontosabb követelmény, mint Bash-specifikus
 kényelmi funkciók használata.
 
 Az AWK-kódban ugyanezen okból POSIX AWK megoldásokat részesítünk előnyben.
+
+A `lib/wol.awk` önállóan is futtatható AWK program. Shebang sora:
+
+```text
+#!/bin/awk -f
+```
+
+Ha `mode` nélkül indítjuk, röviden bemutatja saját célját, felsorolja a
+publikus módokat és kiírja azok használatát. A közvetlenül futtatható AWK
+programot ugyanúgy Git executable (`+x`) jogosultsággal tartjuk nyilván,
+mint a közvetlenül futtatható shell scripteket.
