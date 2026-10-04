@@ -194,7 +194,8 @@ A VERSION ponttal elválasztott numerikus komponensekből áll; a RELEASE
 pontosan nyolc számjegy.
 
 Frissítési döntéskor először a VERSION számít. Csak azonos VERSION esetén
-hasonlítjuk össze a RELEASE értékét. Ezért például egy `1.2 r20991231`\nrégebbi egy `1.4.0 r20261004` kiadásnál.
+hasonlítjuk össze a RELEASE értékét. Ezért például egy `1.2 r20991231`
+régebbi egy `1.4.0 r20261004` kiadásnál.
 
 ## 8. Biztonságos telepítés, frissítés és eltávolítás
 
