@@ -282,7 +282,15 @@ FINAL_TAG="v$TEST_VERSION"
     pass "final build creates local final tag" ||
     fail "final build creates local final tag"
 
-# Once the final tag exists, neither another RC nor another final build is valid.
+# A local-only final may still be rebuilt; once published everywhere it blocks
+# every later release for the same VERSION.
+FINAL_REBUILD_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --final)
+case "$FINAL_REBUILD_OUTPUT" in
+    *"még nem publikált helyi tag"*"$FINAL_TAG"*) pass "unpublished local final can be rebuilt" ;;
+    *) fail "unpublished local final can be rebuilt" ;;
+esac
+publish_test_tag "$FINAL_TAG"
+
 if WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc >/dev/null 2>&1; then
     fail "final Git tag blocks later RC builds"
 else
