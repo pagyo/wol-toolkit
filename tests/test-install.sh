@@ -124,5 +124,45 @@ fi
 rm -rf "$PREFIX/share/wol-toolkit"
 rm -f "$PREFIX/bin/wol"
 
+# A current-layout installation with broken metadata must never be removed.
+for broken_case in missing-version missing-release invalid-version invalid-release; do
+    rm -rf "$PREFIX/share/wol-toolkit"
+    rm -f "$PREFIX/bin/wol"
+    mkdir -p "$PREFIX/share/wol-toolkit" "$PREFIX/bin"
+    printf '%s\n' "preserve-$broken_case" > "$PREFIX/bin/wol"
+
+    case "$broken_case" in
+        missing-version)
+            printf '%s\n' "20261003" > "$PREFIX/share/wol-toolkit/RELEASE"
+            ;;
+        missing-release)
+            printf '%s\n' "1.3" > "$PREFIX/share/wol-toolkit/VERSION"
+            ;;
+        invalid-version)
+            printf '%s\n' "v1.x" > "$PREFIX/share/wol-toolkit/VERSION"
+            printf '%s\n' "20261003" > "$PREFIX/share/wol-toolkit/RELEASE"
+            ;;
+        invalid-release)
+            printf '%s\n' "1.3" > "$PREFIX/share/wol-toolkit/VERSION"
+            printf '%s\n' "not-a-release" > "$PREFIX/share/wol-toolkit/RELEASE"
+            ;;
+    esac
+
+    if WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh" >/dev/null 2>&1; then
+        fail "install: $broken_case metadata blocks installation"
+    else
+        pass "install: $broken_case metadata blocks installation"
+    fi
+
+    if [ "$(cat "$PREFIX/bin/wol")" = "preserve-$broken_case" ]; then
+        pass "install: $broken_case installation remains untouched"
+    else
+        fail "install: $broken_case installation remains untouched"
+    fi
+done
+
+rm -rf "$PREFIX/share/wol-toolkit"
+rm -f "$PREFIX/bin/wol"
+
 printf '\nResult: %s passed, %s failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
