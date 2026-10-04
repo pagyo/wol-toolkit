@@ -124,6 +124,46 @@ fi
 rm -rf "$PREFIX/share/wol-toolkit"
 rm -f "$PREFIX/bin/wol"
 
+# Same VERSION with a newer RELEASE must remain untouched.
+mkdir -p "$PREFIX/share/wol-toolkit" "$PREFIX/bin"
+printf '%s\n' "1.3" > "$PREFIX/share/wol-toolkit/VERSION"
+printf '%s\n' "20261005" > "$PREFIX/share/wol-toolkit/RELEASE"
+printf '%s\n' "keep-newer-release" > "$PREFIX/bin/wol"
+newer_release_output=$(WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh")
+case "$newer_release_output" in
+    *"Azonos vagy ujabb WOL Toolkit van telepitve. Nincs teendo."*)
+        pass "install: newer release is a no-op"
+        ;;
+    *)
+        fail "install: newer release is a no-op"
+        ;;
+esac
+if [ "$(cat "$PREFIX/bin/wol")" = "keep-newer-release" ]; then
+    pass "install: newer release remains untouched"
+else
+    fail "install: newer release remains untouched"
+fi
+rm -rf "$PREFIX/share/wol-toolkit"
+rm -f "$PREFIX/bin/wol"
+
+# A lower VERSION must be upgraded even if its RELEASE number is larger.
+mkdir -p "$PREFIX/share/wol-toolkit" "$PREFIX/bin"
+printf '%s\n' "1.2" > "$PREFIX/share/wol-toolkit/VERSION"
+printf '%s\n' "20991231" > "$PREFIX/share/wol-toolkit/RELEASE"
+printf '%s\n' "replace-older-version" > "$PREFIX/bin/wol"
+older_version_output=$(WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh")
+case "$older_version_output" in
+    *"WOL Toolkit v1.2 r20991231 eltavolitasa..."*)
+        pass "install: VERSION takes precedence over RELEASE"
+        ;;
+    *)
+        fail "install: VERSION takes precedence over RELEASE"
+        ;;
+esac
+expect_symlink "install: older VERSION is upgraded" "$PREFIX/bin/wol" "../share/wol-toolkit/bin/wol.sh"
+
+WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/uninstall.sh" >/dev/null
+
 # A current-layout installation with broken metadata must never be removed.
 for broken_case in missing-version missing-release invalid-version invalid-release; do
     rm -rf "$PREFIX/share/wol-toolkit"
