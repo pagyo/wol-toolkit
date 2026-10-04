@@ -375,6 +375,17 @@ változatokra egyaránt vonatkozik.
 Az `uninstall.sh` ugyanezeket az azonosítási és biztonsági szabályokat
 használja. Ismeretlen eredetű `wol` programot az uninstaller sem töröl.
 
+A címkézett kiadások ellenőrzése alapján a `v1.0`–`v1.3` telepítők
+mind közvetlenül a `/usr/local/bin/wol` fájlt és opcionálisan az
+`/etc/bash_completion.d/wol` completion fájlt telepítették; saját
+`/usr/local/share/wol-toolkit` alkalmazáskönyvtáruk még nem volt. A
+`v1.1`, `v1.2` és `v1.3` főprogram fejlécében explicit
+`# WOL Toolkit X.Y` azonosító található, ezért ezek biztonságosan
+azonosíthatók tartalmi mintával. A `v1.0` főprogramban ilyen verziófejléc
+nincs, ezért annak felismeréséhez külön, kellően egyedi és több feltételből
+álló ujjlenyomatot kell definiálni; pusztán a fájlnév vagy telepítési hely
+nem elegendő.
+
 A kompatibilitási felismerést és a frissítési döntéseket tesztekkel rögzítjük:
 a történeti telepítési minták, az ismeretlen `wol`, a régebbi
 VERSION/RELEASE, az azonos kiadás és az újabb telepített kiadás külön
