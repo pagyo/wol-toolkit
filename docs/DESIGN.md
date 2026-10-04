@@ -144,7 +144,9 @@ WOL Toolkit v1.3 r20261004 - pagyo & ChatGPT
 ```
 
 A verzió- és release-adatok nem a shell-kódban vannak hardcode-olva, hanem a
-`VERSION` és `RELEASE` fájlból származnak.
+`VERSION` és `RELEASE` fájlból származnak. A főprogram ezeket POSIX shell
+beépített `read` művelettel olvassa, ezért a verziókezelés nem vezet be
+külön `cat` vagy más külső parancsfüggőséget.
 
 A `wol --version` stabil, tömör gépi interfész. Kimenete kizárólag:
 
