@@ -138,7 +138,26 @@ A shell réteg feladata elsősorban:
 Az AWK réteg feladata elsősorban strukturált szöveges adatok, különösen a
 hosts-fájl WOL-specifikus tartalmának feldolgozása.
 
-A két réteg közötti interfészt a refaktorálás előtt külön megtervezzük.
+A két réteg közötti interfész mode-alapú. A shell az AWK modul belső
+függvényeit nem hívja közvetlenül, hanem a `mode` változóval egy magasabb
+szintű műveletet kér:
+
+```sh
+awk -v mode=saved_mac -v name="$name" -f lib/wol.awk "$HOSTS_FILE"
+awk -v mode=list                     -f lib/wol.awk "$HOSTS_FILE"
+awk -v mode=complete                 -f lib/wol.awk "$HOSTS_FILE"
+```
+
+A jelenleg elfogadott publikus AWK műveletek:
+
+- `saved_mac`: egy megadott host első Ethernet MAC-címét adja vissza;
+- `list`: a WOL-képes gépek formázott listáját adja vissza;
+- `complete`: a shell completion számára használható elsődleges hostneveket
+  adja vissza.
+
+A `mode` az AWK modul publikus interfészének része, nem egy belső
+függvénynév. Így az AWK belső felépítése később módosítható anélkül, hogy a
+shell rétegnek ismernie kellene annak belső függvényeit.
 
 ## 7. Tesztelési stratégia
 
