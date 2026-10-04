@@ -97,6 +97,19 @@ function find_ethernet_mac(text,    remaining, prefix, ethernet_mac)
 #   1  if the host name is present.
 #   0  otherwise.
 #
+function find_host_ip(expected_host_name,    field_index)
+{
+    for (field_index = 2; field_index <= NF; field_index++) {
+        if ($field_index == "#")
+            break
+
+        if ($field_index == expected_host_name) {
+            print $1
+            exit
+        }
+    }
+}
+
 function line_contains_host_name(expected_host_name,    field_index)
 {
     for (field_index = 2; field_index <= NF; field_index++) {
@@ -129,6 +142,11 @@ BEGIN {
 NF < 2 { next }
 
 {
+    if (mode == "host_ip") {
+        find_host_ip(host_name)
+        next
+    }
+
     hash_position = index($0, "#")
 
     if (mode == "saved_mac") {
