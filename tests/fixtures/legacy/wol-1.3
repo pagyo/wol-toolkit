@@ -1,0 +1,389 @@
+#!/bin/sh
+# WOL Toolkit 1.3
+# POSIX /bin/sh kompatibilis fo program.
+
+HOSTS_FILE="${HOSTS_FILE:-/etc/hosts}"
+
+# MAC-minta POSIX awk regularis kifejezeskent.
+MAC_RE='[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]'
+
+die()
+{
+    echo "HIBA: $*" >&2
+    exit 1
+}
+
+have()
+{
+    command -v "$1" >/dev/null 2>&1
+}
+
+get_ip()
+{
+    name="$1"
+    ip=""
+
+    if have getent; then
+        ip=`getent hosts "$name" 2>/dev/null |
+            awk '/^[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*/ { print $1; exit }'`
+    fi
+
+    if [ -z "$ip" ]; then
+        ip=`awk -v name="$name" '
+            /^[ \t]*#/ { next }
+            NF >= 2 {
+                for (i = 2; i <= NF; i++) {
+                    if ($i == "#")
+                        break
+                    if ($i == name) {
+                        print $1
+                        exit
+                    }
+                }
+            }
+        ' "$HOSTS_FILE"`
+    fi
+
+    echo "$ip"
+}
+
+# Az adott host megjegyzeseben megkeresi az elso Ethernet MAC-et.
+# Szabaly:
+#   - minden MAC Ethernet MAC, KIVEVE ha kozvetlenul elotte
+#     kis/nagybetutol fuggetlenul "wifi" + tetszoleges space/tab +
+#     ":" + tetszoleges space/tab all;
+#   - a MAC-ek sorrendje tetszoleges.
+get_saved_mac()
+{
+    name="$1"
+
+    awk -v name="$name" -v mac_re="$MAC_RE" '
+        function is_wifi(prefix, p) {
+            p = tolower(prefix)
+            return (p ~ /(^|[ \t,;])wifi[ \t]*:[ \t]*$/)
+        }
+
+        /^[ \t]*#/ { next }
+
+        {
+            found = 0
+            for (i = 2; i <= NF; i++) {
+                if ($i == "#")
+                    break
+                if ($i == name) {
+                    found = 1
+                    break
+                }
+            }
+            if (!found)
+                next
+
+            hash = index($0, "#")
+            if (!hash)
+                exit
+
+            rest = substr($0, hash + 1)
+
+            while (match(rest, mac_re)) {
+                prefix = substr(rest, 1, RSTART - 1)
+                mac = substr(rest, RSTART, RLENGTH)
+
+                if (!is_wifi(prefix)) {
+                    print mac
+                    exit
+                }
+
+                rest = substr(rest, RSTART + RLENGTH)
+            }
+
+            exit
+        }
+    ' "$HOSTS_FILE"
+}
+
+get_current_mac()
+{
+    ip="$1"
+    mac=""
+
+    if have ip; then
+        mac=`ip neigh show "$ip" 2>/dev/null |
+            awk '
+                {
+                    for (i = 1; i <= NF; i++) {
+                        if ($i == "lladdr" && (i + 1) <= NF) {
+                            print $(i + 1)
+                            exit
+                        }
+                    }
+                }
+            '`
+    fi
+
+    if [ -z "$mac" ] && have arp; then
+        mac=`arp -n "$ip" 2>/dev/null |
+            awk -v mac_re="^$MAC_RE$" '
+                {
+                    for (i = 1; i <= NF; i++) {
+                        if ($i ~ mac_re) {
+                            print $i
+                            exit
+                        }
+                    }
+                }
+            '`
+    fi
+
+    echo "$mac"
+}
+
+normalize_mac()
+{
+    echo "$1" | tr 'A-F' 'a-f'
+}
+
+get_route_iface()
+{
+    ipaddr="$1"
+
+    if have ip; then
+        ip route get "$ipaddr" 2>/dev/null |
+            awk '
+                {
+                    for (i = 1; i <= NF; i++) {
+                        if ($i == "dev" && (i + 1) <= NF) {
+                            print $(i + 1)
+                            exit
+                        }
+                    }
+                }
+            '
+    fi
+}
+
+get_broadcast()
+{
+    iface="$1"
+
+    [ -n "$iface" ] || return 0
+
+    if have ip; then
+        ip -4 addr show dev "$iface" 2>/dev/null |
+            awk '
+                {
+                    for (i = 1; i <= NF; i++) {
+                        if ($i == "brd" && (i + 1) <= NF) {
+                            print $(i + 1)
+                            exit
+                        }
+                    }
+                }
+            '
+    fi
+}
+
+send_wol()
+{
+    ipaddr="$1"
+    mac="$2"
+    iface=`get_route_iface "$ipaddr"`
+    broadcast=`get_broadcast "$iface"`
+
+    [ -n "$broadcast" ] || broadcast="255.255.255.255"
+
+    [ "$DEBUG" = 1 ] && {
+        echo "Interfesz       : ${iface:-ismeretlen}"
+        echo "Broadcast       : $broadcast"
+    }
+
+    # A wakeonlan UDP broadcastot kuld. Eloszor a konkret helyi broadcast
+    # cimre kuldunk ketszer, majd ha az nem 255.255.255.255, egy tovabbi
+    # limited-broadcast csomagot is kuldunk. Ez nem jelent haromszoros
+    # ebresztest: ugyanazt a WOL magic packetet ismeteljuk a megbizhatosagert.
+    if have wakeonlan; then
+        [ "$DEBUG" = 1 ] && echo "WOL kuldo       : wakeonlan"
+
+        wakeonlan -i "$broadcast" -p 9 "$mac" || return 1
+        sleep 1
+        wakeonlan -i "$broadcast" -p 9 "$mac" || return 1
+
+        if [ "$broadcast" != "255.255.255.255" ]; then
+            [ "$DEBUG" = 1 ] && echo "Tartalek broadcast: 255.255.255.255:9"
+            wakeonlan -i 255.255.255.255 -p 9 "$mac" || return 1
+        fi
+        return 0
+    fi
+
+    # Az etherwake kozvetlen Ethernet magic packetet kuld. Sok rendszeren
+    # root jogosultsagot igenyel. Ha ismerjuk az interfeszt, explicit megadjuk.
+    if have etherwake; then
+        [ "$DEBUG" = 1 ] && echo "WOL kuldo       : etherwake"
+
+        if [ -n "$iface" ]; then
+            etherwake -i "$iface" "$mac" || return 1
+            sleep 1
+            etherwake -i "$iface" "$mac" || return 1
+        else
+            etherwake "$mac" || return 1
+            sleep 1
+            etherwake "$mac" || return 1
+        fi
+        return 0
+    fi
+
+    # Regi DSM rendszereken gyakori fallback.
+    if have wakelan; then
+        [ "$DEBUG" = 1 ] && echo "WOL kuldo       : wakelan"
+        wakelan -m "$mac" || return 1
+        sleep 1
+        wakelan -m "$mac" || return 1
+        return 0
+    fi
+
+    echo "HIBA: nincs WOL kuldo program (wakeonlan/etherwake/wakelan)." >&2
+    return 1
+}
+
+list_hosts()
+{
+    printf "%-18s %-16s %s\n" "GEP" "IP" "ETHERNET MAC"
+    printf "%-18s %-16s %s\n" "------------------" "----------------" "-----------------"
+
+    awk -v mac_re="$MAC_RE" '
+        function is_wifi(prefix, p) {
+            p = tolower(prefix)
+            return (p ~ /(^|[ \t,;])wifi[ \t]*:[ \t]*$/)
+        }
+
+        /^[ \t]*#/ { next }
+        NF < 2 { next }
+
+        {
+            hash = index($0, "#")
+            if (!hash)
+                next
+
+            ip = $1
+            name = $2
+            rest = substr($0, hash + 1)
+
+            while (match(rest, mac_re)) {
+                prefix = substr(rest, 1, RSTART - 1)
+                mac = substr(rest, RSTART, RLENGTH)
+
+                if (!is_wifi(prefix)) {
+                    printf "%-18s %-16s %s\n", name, ip, mac
+                    break
+                }
+
+                rest = substr(rest, RSTART + RLENGTH)
+            }
+        }
+    ' "$HOSTS_FILE"
+}
+
+
+list_completion_hosts()
+{
+    awk -v mac_re="$MAC_RE" '
+        function is_wifi(prefix, p) {
+            p = tolower(prefix)
+            return (p ~ /(^|[ \t,;])wifi[ \t]*:[ \t]*$/)
+        }
+
+        /^[ \t]*#/ { next }
+        NF < 2 { next }
+
+        {
+            hash = index($0, "#")
+            if (!hash)
+                next
+
+            name = $2
+            rest = substr($0, hash + 1)
+
+            while (match(rest, mac_re)) {
+                prefix = substr(rest, 1, RSTART - 1)
+
+                if (!is_wifi(prefix)) {
+                    print name
+                    break
+                }
+
+                rest = substr(rest, RSTART + RLENGTH)
+            }
+        }
+    ' "$HOSTS_FILE"
+}
+
+if [ "$1" = "--complete" ] 2>/dev/null; then
+    list_completion_hosts
+    exit 0
+fi
+
+DEBUG=0
+
+if [ "$1" = "--debug" ] 2>/dev/null; then
+    DEBUG=1
+    shift
+fi
+
+if [ $# -eq 0 ]; then
+    if [ "$DEBUG" = 1 ]; then
+        echo "Hasznalat: wol [--debug] gepnev" >&2
+        exit 1
+    fi
+    list_hosts
+    exit 0
+fi
+
+if [ $# -ne 1 ]; then
+    echo "Hasznalat:"
+    echo "  wol gepnev"
+    echo "  wol --debug gepnev"
+    echo "  wol"
+    exit 1
+fi
+
+HOST="$1"
+IP=`get_ip "$HOST"`
+[ -n "$IP" ] || die "ismeretlen gepnev: $HOST"
+
+SAVED_MAC=`get_saved_mac "$HOST"`
+CURRENT_MAC=`get_current_mac "$IP"`
+
+echo "Gep             : $HOST"
+echo "IP-cim          : $IP"
+echo "Neighbour MAC   : ${CURRENT_MAC:-nincs}"
+echo "/etc/hosts MAC  : ${SAVED_MAC:-nincs}"
+
+if [ -n "$CURRENT_MAC" ] && [ -n "$SAVED_MAC" ]; then
+    A=`normalize_mac "$CURRENT_MAC"`
+    B=`normalize_mac "$SAVED_MAC"`
+
+    if [ "$A" != "$B" ]; then
+        echo
+        echo "FIGYELEM: MAC-CIM ELTERES!"
+        echo "  neighbour : $CURRENT_MAC"
+        echo "  /etc/hosts: $SAVED_MAC"
+        echo "A WOL csomagot nem kuldom el."
+        exit 2
+    fi
+fi
+
+if [ -n "$CURRENT_MAC" ]; then
+    MAC="$CURRENT_MAC"
+elif [ -n "$SAVED_MAC" ]; then
+    MAC="$SAVED_MAC"
+else
+    die "nem ismert Ethernet MAC-cim ehhez a gephez"
+fi
+
+echo "WOL MAC         : $MAC"
+echo
+echo "Magic packet kuldese..."
+if send_wol "$IP" "$MAC"; then
+    echo "Magic packet elkuldve."
+else
+    die "a magic packet kuldese sikertelen"
+fi
