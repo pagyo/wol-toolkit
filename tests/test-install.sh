@@ -11,6 +11,7 @@ SYSCONFDIR="$TMP_ROOT/etc"
 PROGRAM_VERSION=$(IFS= read -r value < "$BASE/VERSION"; printf '%s' "$value")
 PROGRAM_RELEASE=$(IFS= read -r value < "$BASE/RELEASE"; printf '%s' "$value")
 OLDER_RELEASE=$((PROGRAM_RELEASE - 1))
+NEWER_RELEASE=$((PROGRAM_RELEASE + 1))
 
 PASS=0
 FAIL=0
@@ -124,7 +125,7 @@ WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/uninstall.sh
 
 # Same VERSION with a newer RELEASE must remain untouched.
 WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh" >/dev/null
-printf '%s\n' "20261005" > "$PREFIX/share/wol-toolkit/RELEASE"
+printf '%s\n' "$NEWER_RELEASE" > "$PREFIX/share/wol-toolkit/RELEASE"
 newer_release_output=$(WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh")
 case "$newer_release_output" in
     *"Azonos vagy ujabb WOL Toolkit van telepitve. Nincs teendo."*)
