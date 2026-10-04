@@ -10,6 +10,17 @@ FAIL=0
 START_TIME=$(date '+%Y-%m-%d %H:%M:%S %z')
 printf 'WOL Toolkit test run: %s\n' "$START_TIME"
 
+##
+# Runs one test suite and records its aggregate result.
+#
+# Parameters:
+#   $1  Human-readable suite name.
+#   $2  Test script path.
+# Side effects:
+#   Executes the suite with /bin/sh and updates PASS/FAIL.
+# Returns:
+#   0 so later suites still run even after a failure.
+#
 run_test()
 {
     test_name="$1"
