@@ -30,8 +30,8 @@ have()
 
 get_ip()
 {
-    host_name="$1"
-    ip_address=""
+    get_ip_host_name="$1"
+    get_ip_address=""
 
     if have getent; then
         get_ip_address=$(getent hosts "$get_ip_host_name" 2>/dev/null |
@@ -48,14 +48,14 @@ get_ip()
 # Az adott host megjegyzeseben megkeresi az elso Ethernet MAC-et.
 get_saved_mac()
 {
-    host_name="$1"
-    awk -v mode=saved_mac -v host_name="$host_name" -f "$AWK_LIB" "$HOSTS_FILE"
+    saved_mac_host_name="$1"
+    awk -v mode=saved_mac -v host_name="$saved_mac_host_name" -f "$AWK_LIB" "$HOSTS_FILE"
 }
 
 get_current_mac()
 {
-    ip_address="$1"
-    mac_address=""
+    current_mac_ip_address="$1"
+    current_mac_address=""
 
     if have ip; then
         current_mac_address=$(ip neigh show "$current_mac_ip_address" 2>/dev/null |
