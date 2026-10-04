@@ -296,3 +296,18 @@ alkalmazás saját könyvtárába kell telepítenie a `VERSION` mellé.
 Ezt a változtatást a jelenlegi Clean Code refaktorálás után, külön lépésként
 vezetjük be, megfelelő tesztekkel.
 
+A `VERSION` és `RELEASE` adatokból egységes programazonosító sort állítunk
+össze. A jelenleg javasolt formátum:
+
+```text
+WOL Toolkit v1.3 r20261004 - pagyo & ChatGPT
+```
+
+A verzió- és release-adatokat nem hardcode-oljuk a shell-kódban. A program a
+`VERSION` és `RELEASE` fájlból olvassa be őket, és egy központi
+`print_version()` jellegű függvény állítja elő a megjelenítendő szöveget.
+Ugyanezt az azonosítót később a `wol --version` opció is használhatja.
+
+A végleges szövegformátumot a RELEASE-mechanizmus bevezetésekor rögzítjük; a
+jelenlegi preferált forma a fenti `pagyo & ChatGPT` változat.
+
