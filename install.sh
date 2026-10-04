@@ -88,6 +88,7 @@ install_file()
 }
 
 mkdir -p "$PREFIX/bin" "$BIN_DIR" "$LIB_DIR"
+chmod 755 "$PREFIX/bin" "$APP_DIR" "$BIN_DIR" "$LIB_DIR"
 install_file "$BASE/bin/wol.sh" "$BIN_DIR/wol.sh" 755
 install_file "$BASE/lib/wol.awk" "$LIB_DIR/wol.awk" 755
 install_file "$BASE/lib/network.awk" "$LIB_DIR/network.awk" 755
