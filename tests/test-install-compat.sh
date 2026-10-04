@@ -54,6 +54,47 @@ fi
 check_equal "version compare: older" "-1" "$(compare_versions 1.3 1.4)"
 check_equal "version compare: equal" "0" "$(compare_versions 1.3 1.3)"
 check_equal "version compare: newer" "1" "$(compare_versions 2.0 1.9)"
+check_equal "version compare: numeric components" "1" "$(compare_versions 1.10 1.9)"
+
+for valid_version in 1.0 1.3 1.10 2.0.1; do
+    if is_valid_version "$valid_version"; then
+        PASS=$((PASS + 1))
+        printf 'PASS: valid version accepted: %s\n' "$valid_version"
+    else
+        FAIL=$((FAIL + 1))
+        printf 'FAIL: valid version accepted: %s\n' "$valid_version" >&2
+    fi
+done
+
+for invalid_version in "" ".1" "1." "1..3" "v1.3" "1.x"; do
+    if is_valid_version "$invalid_version"; then
+        FAIL=$((FAIL + 1))
+        printf 'FAIL: invalid version rejected: <%s>\n' "$invalid_version" >&2
+    else
+        PASS=$((PASS + 1))
+        printf 'PASS: invalid version rejected: <%s>\n' "$invalid_version"
+    fi
+done
+
+for valid_release in 20261004 19991231; do
+    if is_valid_release "$valid_release"; then
+        PASS=$((PASS + 1))
+        printf 'PASS: valid release accepted: %s\n' "$valid_release"
+    else
+        FAIL=$((FAIL + 1))
+        printf 'FAIL: valid release accepted: %s\n' "$valid_release" >&2
+    fi
+done
+
+for invalid_release in "" 2026104 202610040 abcdefgh 2026x004; do
+    if is_valid_release "$invalid_release"; then
+        FAIL=$((FAIL + 1))
+        printf 'FAIL: invalid release rejected: <%s>\n' "$invalid_release" >&2
+    else
+        PASS=$((PASS + 1))
+        printf 'PASS: invalid release rejected: <%s>\n' "$invalid_release"
+    fi
+done
 
 printf '\nResult: %s passed, %s failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
