@@ -6,6 +6,7 @@ HOSTS_FILE="${HOSTS_FILE:-/etc/hosts}"
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 AWK_LIB="${WOL_AWK_LIB:-$SCRIPT_DIR/../lib/wol.awk}"
+NETWORK_AWK="${WOL_NETWORK_AWK:-$SCRIPT_DIR/../lib/network.awk}"
 
 die()
 {
@@ -24,8 +25,8 @@ get_ip()
     ip=""
 
     if have getent; then
-        ip=`getent hosts "$name" 2>/dev/null |
-            awk '/^[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*/ { print $1; exit }'`
+        ip=$(getent hosts "$name" 2>/dev/null |
+            awk -v mode=getent_ipv4 -f "$NETWORK_AWK")
     fi
 
     if [ -z "$ip" ]; then
@@ -60,31 +61,13 @@ get_current_mac()
     mac=""
 
     if have ip; then
-        mac=`ip neigh show "$ip" 2>/dev/null |
-            awk '
-                {
-                    for (i = 1; i <= NF; i++) {
-                        if ($i == "lladdr" && (i + 1) <= NF) {
-                            print $(i + 1)
-                            exit
-                        }
-                    }
-                }
-            '`
+        mac=$(ip neigh show "$ip" 2>/dev/null |
+            awk -v mode=neighbor_mac -f "$NETWORK_AWK")
     fi
 
     if [ -z "$mac" ] && have arp; then
-        mac=`arp -n "$ip" 2>/dev/null |
-            awk -v mac_re="^$MAC_RE$" '
-                {
-                    for (i = 1; i <= NF; i++) {
-                        if ($i ~ mac_re) {
-                            print $i
-                            exit
-                        }
-                    }
-                }
-            '`
+        mac=$(arp -n "$ip" 2>/dev/null |
+            awk -v mode=arp_mac -f "$NETWORK_AWK")
     fi
 
     echo "$mac"
@@ -101,16 +84,7 @@ get_route_iface()
 
     if have ip; then
         ip route get "$ipaddr" 2>/dev/null |
-            awk '
-                {
-                    for (i = 1; i <= NF; i++) {
-                        if ($i == "dev" && (i + 1) <= NF) {
-                            print $(i + 1)
-                            exit
-                        }
-                    }
-                }
-            '
+            awk -v mode=route_interface -f "$NETWORK_AWK"
     fi
 }
 
@@ -122,16 +96,7 @@ get_broadcast()
 
     if have ip; then
         ip -4 addr show dev "$iface" 2>/dev/null |
-            awk '
-                {
-                    for (i = 1; i <= NF; i++) {
-                        if ($i == "brd" && (i + 1) <= NF) {
-                            print $(i + 1)
-                            exit
-                        }
-                    }
-                }
-            '
+            awk -v mode=broadcast_address -f "$NETWORK_AWK"
     fi
 }
 
