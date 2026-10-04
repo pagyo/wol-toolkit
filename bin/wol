@@ -25,15 +25,15 @@ get_ip()
     ip=""
 
     if have getent; then
-        ip=$(getent hosts "$name" 2>/dev/null |
+        ip_address=$(getent hosts "$host_name" 2>/dev/null |
             awk -v mode=getent_ipv4 -f "$NETWORK_AWK")
     fi
 
-    if [ -z "$ip" ]; then
-        ip=$(awk -v mode=host_ip -v host_name="$name" -f "$AWK_LIB" "$HOSTS_FILE")
+    if [ -z "$ip_address" ]; then
+        ip_address=$(awk -v mode=host_ip -v host_name="$host_name" -f "$AWK_LIB" "$HOSTS_FILE")
     fi
 
-    echo "$ip"
+    echo "$ip_address"
 }
 
 # Az adott host megjegyzeseben megkeresi az elso Ethernet MAC-et.
@@ -49,16 +49,16 @@ get_current_mac()
     mac=""
 
     if have ip; then
-        mac=$(ip neigh show "$ip" 2>/dev/null |
+        mac_address=$(ip neigh show "$ip_address" 2>/dev/null |
             awk -v mode=neighbor_mac -f "$NETWORK_AWK")
     fi
 
-    if [ -z "$mac" ] && have arp; then
-        mac=$(arp -n "$ip" 2>/dev/null |
+    if [ -z "$mac_address" ] && have arp; then
+        mac_address=$(arp -n "$ip_address" 2>/dev/null |
             awk -v mode=arp_mac -f "$NETWORK_AWK")
     fi
 
-    echo "$mac"
+    echo "$mac_address"
 }
 
 normalize_mac()
@@ -68,22 +68,22 @@ normalize_mac()
 
 get_route_iface()
 {
-    ipaddr="$1"
+    ip_address="$1"
 
     if have ip; then
-        ip route get "$ipaddr" 2>/dev/null |
+        ip route get "$ip_address" 2>/dev/null |
             awk -v mode=route_interface -f "$NETWORK_AWK"
     fi
 }
 
 get_broadcast()
 {
-    iface="$1"
+    interface_name="$1"
 
-    [ -n "$iface" ] || return 0
+    [ -n "$interface_name" ] || return 0
 
     if have ip; then
-        ip -4 addr show dev "$iface" 2>/dev/null |
+        ip -4 addr show dev "$interface_name" 2>/dev/null |
             awk -v mode=broadcast_address -f "$NETWORK_AWK"
     fi
 }
@@ -92,14 +92,14 @@ send_wol()
 {
     ipaddr="$1"
     mac="$2"
-    iface=`get_route_iface "$ipaddr"`
-    broadcast=`get_broadcast "$iface"`
+    interface_name=$(get_route_iface "$ip_address")
+    broadcast_address=$(get_broadcast "$interface_name")
 
-    [ -n "$broadcast" ] || broadcast="255.255.255.255"
+    [ -n "$broadcast_address" ] || broadcast_address="255.255.255.255"
 
     [ "$DEBUG" = 1 ] && {
-        echo "Interfesz       : ${iface:-ismeretlen}"
-        echo "Broadcast       : $broadcast"
+        echo "Interfesz       : ${interface_name:-ismeretlen}"
+        echo "Broadcast       : $broadcast_address"
     }
 
     # A wakeonlan UDP broadcastot kuld. Eloszor a konkret helyi broadcast
@@ -109,13 +109,13 @@ send_wol()
     if have wakeonlan; then
         [ "$DEBUG" = 1 ] && echo "WOL kuldo       : wakeonlan"
 
-        wakeonlan -i "$broadcast" -p 9 "$mac" || return 1
+        wakeonlan -i "$broadcast_address" -p 9 "$mac_address" || return 1
         sleep 1
-        wakeonlan -i "$broadcast" -p 9 "$mac" || return 1
+        wakeonlan -i "$broadcast_address" -p 9 "$mac_address" || return 1
 
-        if [ "$broadcast" != "255.255.255.255" ]; then
+        if [ "$broadcast_address" != "255.255.255.255" ]; then
             [ "$DEBUG" = 1 ] && echo "Tartalek broadcast: 255.255.255.255:9"
-            wakeonlan -i 255.255.255.255 -p 9 "$mac" || return 1
+            wakeonlan -i 255.255.255.255 -p 9 "$mac_address" || return 1
         fi
         return 0
     fi
@@ -125,14 +125,14 @@ send_wol()
     if have etherwake; then
         [ "$DEBUG" = 1 ] && echo "WOL kuldo       : etherwake"
 
-        if [ -n "$iface" ]; then
-            etherwake -i "$iface" "$mac" || return 1
+        if [ -n "$interface_name" ]; then
+            etherwake -i "$interface_name" "$mac_address" || return 1
             sleep 1
-            etherwake -i "$iface" "$mac" || return 1
+            etherwake -i "$interface_name" "$mac_address" || return 1
         else
-            etherwake "$mac" || return 1
+            etherwake "$mac_address" || return 1
             sleep 1
-            etherwake "$mac" || return 1
+            etherwake "$mac_address" || return 1
         fi
         return 0
     fi
@@ -140,9 +140,9 @@ send_wol()
     # Regi DSM rendszereken gyakori fallback.
     if have wakelan; then
         [ "$DEBUG" = 1 ] && echo "WOL kuldo       : wakelan"
-        wakelan -m "$mac" || return 1
+        wakelan -m "$mac_address" || return 1
         sleep 1
-        wakelan -m "$mac" || return 1
+        wakelan -m "$mac_address" || return 1
         return 0
     fi
 
@@ -190,11 +190,11 @@ if [ $# -ne 1 ]; then
 fi
 
 HOST="$1"
-IP=`get_ip "$HOST"`
+IP=$(get_ip "$HOST")
 [ -n "$IP" ] || die "ismeretlen gepnev: $HOST"
 
-SAVED_MAC=`get_saved_mac "$HOST"`
-CURRENT_MAC=`get_current_mac "$IP"`
+SAVED_MAC=$(get_saved_mac "$HOST")
+CURRENT_MAC=$(get_current_mac "$IP")
 
 echo "Gep             : $HOST"
 echo "IP-cim          : $IP"
@@ -202,8 +202,8 @@ echo "Neighbour MAC   : ${CURRENT_MAC:-nincs}"
 echo "/etc/hosts MAC  : ${SAVED_MAC:-nincs}"
 
 if [ -n "$CURRENT_MAC" ] && [ -n "$SAVED_MAC" ]; then
-    A=`normalize_mac "$CURRENT_MAC"`
-    B=`normalize_mac "$SAVED_MAC"`
+    A=$(normalize_mac "$CURRENT_MAC")
+    B=$(normalize_mac "$SAVED_MAC")
 
     if [ "$A" != "$B" ]; then
         echo
