@@ -13,18 +13,38 @@ HOSTS="$BASE/tests/fixtures/hosts"
 PASS=0
 FAIL=0
 
+##
+# Records one successful AWK parser assertion.
+#
+# Parameters:
+#   $1  Assertion name.
+#
 pass()
 {
     PASS=$((PASS + 1))
     printf 'PASS: %s\n' "$1"
 }
 
+##
+# Records one failed AWK parser assertion.
+#
+# Parameters:
+#   $1  Assertion name.
+#
 fail()
 {
     FAIL=$((FAIL + 1))
     printf 'FAIL: %s\n' "$1" >&2
 }
 
+##
+# Asserts exact output from one public AWK mode.
+#
+# Parameters:
+#   $1  Test name.
+#   $2  Expected output.
+#   $3  Actual output.
+#
 expect_eq()
 {
     name="$1"
@@ -63,21 +83,41 @@ if [ ! -f "$AWK_LIB" ]; then
     exit 1
 fi
 
+##
+# Runs wol.awk in host_ip mode against the standard fixture.
+#
+# Parameters:
+#   $1  Host name or alias.
+#
 host_ip()
 {
     awk -v mode=host_ip -v host_name="$1" -f "$AWK_LIB" "$HOSTS"
 }
 
+##
+# Runs wol.awk in saved_mac mode against the standard fixture.
+#
+# Parameters:
+#   $1  Host name or alias.
+#
 saved_mac()
 {
     awk -v mode=saved_mac -v host_name="$1" -f "$AWK_LIB" "$HOSTS"
 }
 
+##
+# Runs wol.awk in completion mode against the standard fixture.
+#
+#
 complete()
 {
     awk -v mode=complete -f "$AWK_LIB" "$HOSTS"
 }
 
+##
+# Runs wol.awk in formatted list mode against the standard fixture.
+#
+#
 list_hosts()
 {
     awk -v mode=list -f "$AWK_LIB" "$HOSTS"
