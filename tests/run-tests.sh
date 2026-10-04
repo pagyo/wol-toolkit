@@ -31,6 +31,7 @@ run_test "AWK module tests" "$BASE/test-wol-awk.sh"
 run_test "Network AWK tests" "$BASE/test-network-awk.sh"
 run_test "Install/uninstall tests" "$BASE/test-install.sh"
 run_test "Install compatibility tests" "$BASE/test-install-compat.sh"
+run_test "Legacy install tests" "$BASE/test-legacy-install.sh"
 run_test "WOL backend tests" "$BASE/test-send-wol.sh"
 
 printf '\n========================================\n'
