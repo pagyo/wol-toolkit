@@ -124,5 +124,11 @@ EOF
 )
 expect_eq "wakelan: duplicate send" "$expected" "$(cat "$CALLS")"
 
+
+reset_fakes
+run_wol
+status=$?
+expect_eq "no backend: exit status" "1" "$status"
+
 printf '\nResult: %s passed, %s failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
