@@ -1,48 +1,26 @@
 # WOL Toolkit – Design
 
-Ez a dokumentum a WOL Toolkit fejlesztési és architekturális döntéseit rögzíti.
-A felhasználói dokumentáció a repository gyökerében található `README.md` fájlban van. A még nyitott fejlesztési feladatokat a `docs/TODO.md` tartalmazza.
-
-A dokumentum célja nemcsak annak leírása, hogy hogyan épül fel a program,
-hanem annak megőrzése is, hogy az egyes megoldásokat miért választottuk.
+Ez a dokumentum a WOL Toolkit jelenlegi architektúráját és a tartós
+tervezési döntéseket rögzíti. A felhasználói dokumentáció a repository
+gyökerében található `README.md`, a még nyitott fejlesztési feladatokat pedig
+a `docs/TODO.md` tartalmazza.
 
 ## 1. Alapelvek
 
-A fejlesztés során az alábbi elveket tartjuk szem előtt:
+- A kód legyen egyszerű, olvasható és tesztelhető.
+- Egy felelősség lehetőség szerint egy helyen legyen megvalósítva.
+- Ugyanazt a domainlogikát ne implementáljuk több helyen.
+- A refaktorálás indokolatlanul ne változtassa meg a külső viselkedést.
+- A főprogram maradjon POSIX `/bin/sh` kompatibilis.
+- A POSIX hordozhatóság és a régi Synology DSM támogatása fontosabb a
+  Bash-specifikus kényelmi megoldásoknál.
+- A Clean Code elvek iránymutatások, nem öncélú szabályok.
+- A felhasználói interfész és a belső fájlnevek különválhatnak.
 
-- a kód maradjon egyszerű és könnyen olvasható;
-- egy felelősség lehetőség szerint egy helyen legyen megvalósítva;
-- kerüljük ugyanazon domainlogika több helyen történő implementálását;
-- a refaktorálás ne változtassa meg indokolatlanul a program külső viselkedését;
-- a POSIX `/bin/sh` kompatibilitást megőrizzük;
-- a régi Synology DSM rendszerekkel való kompatibilitást nem áldozzuk fel
-  pusztán modernebb shell-megoldások kedvéért;
-- a felhasználói felület és a belső implementáció neve különválhat.
+## 2. Repository- és telepítési struktúra
 
-A Clean Code elveket iránymutatásként használjuk, nem merev szabályrendszerként.
-A cél a program érthetőségének, karbantarthatóságának és tesztelhetőségének
-javítása.
-
-## 2. Forrásfájlok elnevezése
-
-A shell forrásfájlok `.sh` kiterjesztést kapnak.
-
-A főprogram forrásfájljának tervezett neve:
-
-```text
-bin/wol.sh
-```
-
-A felhasználói parancs neve ettől függetlenül továbbra is:
-
-```text
-wol
-```
-
-A felhasználónak nem szükséges tudnia, hogy a program shell scriptként van
-megvalósítva.
-
-## 3. Repository-struktúra
+A shell forrásfájlok `.sh` kiterjesztést kapnak. A főprogram forrása
+`bin/wol.sh`, miközben a felhasználói parancs neve továbbra is `wol`.
 
 ```text
 wol-toolkit/
@@ -50,10 +28,12 @@ wol-toolkit/
 │   └── wol.sh
 ├── lib/
 │   ├── wol.awk
-│   └── network.awk
+│   ├── network.awk
+│   └── install-common.sh
 ├── bash_completion/
 │   └── wol
 ├── tests/
+│   ├── fixtures/
 │   └── ...
 ├── docs/
 │   ├── DESIGN.md
@@ -65,12 +45,7 @@ wol-toolkit/
 └── RELEASE
 ```
 
-A repository és a telepített alkalmazás belső könyvtárszerkezetét lehetőség
-szerint azonosan tartjuk.
-
-## 4. Telepítési struktúra
-
-Az alkalmazáshoz tartozó fájlok közös könyvtárba kerülnek:
+A telepített alkalmazás fájljai együtt maradnak:
 
 ```text
 /usr/local/share/wol-toolkit/
@@ -83,108 +58,39 @@ Az alkalmazáshoz tartozó fájlok közös könyvtárba kerülnek:
 └── RELEASE
 ```
 
-A felhasználói parancs:
-
-```text
-/usr/local/bin/wol
-```
-
-szimbolikus linkként mutat a tényleges főprogramra:
+A felhasználói parancs relatív szimbolikus link:
 
 ```text
 /usr/local/bin/wol
     -> ../share/wol-toolkit/bin/wol.sh
 ```
 
-A Bash completion továbbra is a rendszer erre szolgáló helyére kerül:
+A Bash completion helye `/etc/bash_completion.d/wol`. Az
+`install-common.sh` telepítési segédmodul: az installer és az uninstaller
+közös felismerési, verzió-összehasonlítási és eltávolítási logikáját
+tartalmazza, ezért nem része a futó alkalmazás telepített fájljainak.
 
-```text
-/etc/bash_completion.d/wol
-```
+## 3. Shell és AWK felelőssége
 
-Ennek a felépítésnek az a célja, hogy a `/usr/local/bin` csak a felhasználó
-által közvetlenül indítható parancsot tartalmazza, miközben a WOL Toolkit
-összetartozó fájljai egy helyen maradnak.
+A shell réteg kezeli a CLI-t, a vezérlési folyamatot, a hálózati
+rendszerparancsokat, a WOL backend kiválasztását, a hibakezelést és a
+felhasználói üzeneteket.
 
-## 5. AWK-kód szervezése
+Az érdemi szövegfeldolgozó logika külön AWK modulokban van, nem shell
+stringekbe ágyazva:
 
-A jelenlegi főprogram több beágyazott AWK-programot tartalmaz.
+- `lib/wol.awk`: a hosts-fájl WOL-specifikus feldolgozása, MAC-felismerés,
+  `wifi:` jelölés, Ethernet MAC kiválasztása, hostadatok;
+- `lib/network.awk`: hálózati rendszerparancsok strukturált kimenetének
+  feldolgozása.
 
-A refaktorálás során a WOL Toolkit domainlogikájához tartozó AWK-kódot külön
-fájlba szervezzük:
+Ez egyszerre szünteti meg a parserduplikációt és teszi az AWK-kódot az IDE
+számára önállóan értelmezhetővé.
 
-```text
-lib/wol.awk
-```
+### A wol.awk publikus interfésze
 
-Elsősorban ide kerül a `/etc/hosts` WOL-specifikus feldolgozása, például:
-
-- a MAC-címek felismerése;
-- a `wifi:` jelölés felismerése;
-- az Ethernet MAC kiválasztása;
-- a hosthoz tartozó WOL-adatok feldolgozása.
-
-A fejlesztői környezet AWK nyelvi támogatása és syntax highlightingja miatt
-az érdemi AWK programkódot nem ágyazzuk shell stringekbe. A hosts/WOL
-feldolgozás a `wol.awk`, a hálózati rendszerparancsok kimenetének
-feldolgozása pedig a `network.awk` modulban található.
-
-A fontos cél az, hogy ugyanaz a WOL-specifikus parserlogika ne legyen több
-helyen külön implementálva.
-
-### AWK dokumentációs konvenció
-
-Az AWK függvényekhez JavaDoc-szerű, egységes dokumentációs blokkot használunk,
-amikor a függvény működése, paraméterei, lokális változói vagy visszatérési
-értéke nem teljesen magától értetődő.
-
-A dokumentáció szükség szerint a következő részeket tartalmazza:
-
-```text
-##
-# Röviden: mit csinál és miért.
-#
-# Parameters:
-#   ...
-#
-# Local variables:
-#   ...
-#
-# Returns:
-#   ...
-#
-```
-
-A komment nem ismétli meg soronként a kódot. Elsősorban a szerződést és azokat
-a döntéseket magyarázza, amelyek pusztán a megvalósításból nem nyilvánvalók.
-
-POSIX AWK-ban nincs külön `local` kulcsszó. A függvény valódi paramétereit és
-a lokális változóként használt további paramétereket a szokásos nagyobb
-szóközzel választjuk el, például:
-
-```awk
-function line_contains_host_name(expected_host_name,    field_index)
-```
-
-Itt az `expected_host_name` bemeneti paraméter, míg a `field_index` a
-függvény lokális változója.
-
-## 6. Shell és AWK felelőssége
-
-A shell réteg feladata elsősorban:
-
-- a parancssori interfész kezelése;
-- a program vezérlési folyamatának irányítása;
-- hálózati rendszerparancsok meghívása;
-- a WOL backend kiválasztása és meghívása;
-- hibakezelés és felhasználói üzenetek.
-
-Az AWK réteg feladata elsősorban strukturált szöveges adatok, különösen a
-hosts-fájl WOL-specifikus tartalmának feldolgozása.
-
-A két réteg közötti interfész mode-alapú. A shell az AWK modul belső
-függvényeit nem hívja közvetlenül, hanem a `mode` változóval egy magasabb
-szintű műveletet kér:
+A shell nem belső AWK függvényeket hív, hanem a `mode` változóval kér
+magasabb szintű műveletet:
 
 ```sh
 awk -v mode=host_ip   -v host_name="$host_name" -f lib/wol.awk "$HOSTS_FILE"
@@ -193,198 +99,120 @@ awk -v mode=list                     -f lib/wol.awk "$HOSTS_FILE"
 awk -v mode=complete                 -f lib/wol.awk "$HOSTS_FILE"
 ```
 
-A jelenleg elfogadott publikus AWK műveletek:
+A publikus módok:
 
-- `host_ip`: a `host_name` paraméterben megadott host IPv4-címét adja vissza;
-- `saved_mac`: a `host_name` paraméterben megadott host első Ethernet MAC-címét adja vissza;
-- `list`: a WOL-képes gépek formázott listáját adja vissza;
-- `complete`: a shell completion számára használható elsődleges hostneveket
-  adja vissza.
+- `host_ip`: a host IPv4-címe;
+- `saved_mac`: a host első használható Ethernet MAC-címe;
+- `list`: a WOL-képes gépek formázott listája;
+- `complete`: a shell completion számára használható hostnevek.
 
-A `mode` az AWK modul publikus interfészének része, nem egy belső
-függvénynév. Így az AWK belső felépítése később módosítható anélkül, hogy a
-shell rétegnek ismernie kellene annak belső függvényeit.
+A `mode` az AWK modul stabil interfésze; a belső függvénystruktúra ettől
+függetlenül refaktorálható.
 
-## 7. Tesztelési stratégia
+### AWK dokumentációs konvenció
 
-A szerkezeti refaktorálás előtt egy kis regressziós/characterization
-tesztkészletet készítünk, amely a jelenlegi 1.3-as verzió fontos külső
-viselkedését rögzíti.
+A nem magától értetődő AWK függvények JavaDoc-szerű dokumentációs blokkot
+kapnak, amely a szerződést, paramétereket, lokális változókat és szükség
+szerint a visszatérési értéket dokumentálja, nem a kód sorait ismétli.
 
-Ezután:
+POSIX AWK-ban nincs `local` kulcsszó. A valódi paramétereket és a lokális
+változóként használt további paramétereket nagyobb szóköz választja el:
 
-1. kialakítjuk az új fájl- és telepítési struktúrát;
-2. kiszervezzük az AWK domainlogikát;
-3. újrafuttatjuk a regressziós teszteket;
-4. folytatjuk a Clean Code refaktorálást;
-5. az új, elkülönített komponensekhez részletesebb unit teszteket készítünk;
-6. külső rendszerparancsoktól függő részekhez integrációs/komponens teszteket
-   készítünk;
-7. a teljes CLI viselkedést regressziós tesztekkel ellenőrizzük.
-
-A tesztek célja nem a jelenlegi belső programszerkezet konzerválása, hanem a
-külső viselkedés védelme és az új komponensek helyes működésének ellenőrzése.
-
-### Közös tesztbelépési pont
-
-A teljes tesztkészlet közös belépési pontja:
-
-```text
-tests/run-tests.sh
+```awk
+function line_contains_host_name(expected_host_name,    field_index)
 ```
 
-Fejlesztőként, IntelliJ IDEA-ból és később CI-környezetből is ezt a scriptet
-használjuk a teljes tesztkészlet futtatására.
+## 4. POSIX shell konvenciók
 
-A tesztvezérlő minden tesztcsoportot megpróbál lefuttatni akkor is, ha egy
-korábbi tesztcsoport hibát jelez. A futás végén összesített eredményt ír ki,
-és nem nulla kilépési kódot ad vissza, ha legalább egy tesztcsoport hibás.
+A főprogram és a tesztvezérlés POSIX `/bin/sh` kompatibilis. Nem építünk
+Bash-specifikus nyelvi elemekre.
 
-A közvetlenül futtatható shell scriptek Git executable (`+x`) jogosultsággal
-kerülnek verziókezelésbe. Ez vonatkozik a tesztscriptekre és a közös
-`tests/run-tests.sh` tesztvezérlőre is.
+POSIX `sh` alatt nincs hordozható `local`, ezért a függvények módosítható
+változói függvényhez kötött, egyértelmű neveket kapnak. A command substitution
+formája `$(...)`, nem a régi backtick szintaxis.
 
-A tesztvezérlő maga POSIX `/bin/sh` kompatibilis marad, ugyanúgy, mint a
-tesztelt főprogram.
+A telepített `wol` szimbolikus linken keresztül indul. A főprogram ezért
+feloldja a saját indítási útvonalát, hogy a mellette lévő `lib` modulokat és
+metaadatokat a tényleges alkalmazáskönyvtárból találja meg.
 
-## 8. Már elfogadott refaktorálási irányok
+## 5. CLI és gépi interfészek
 
-Az audit és refaktorálás eddigi eredménye alapján:
-
-- a főprogram `main()` belépési pontot használ;
-- a `send_wol()` backend-specifikus küldése külön függvényekre van bontva;
-- a duplikált MAC/hosts parserlogika megszűnt;
-- a régi backtick command substitution helyett POSIX-kompatibilis `$(...)`
-  szintaxist használunk;
-- a Bash completion továbbra is a főprogram `wol --complete` interfészét
-  használja, így nem hozunk létre külön completion-parser implementációt.
-
-A további refaktorálásnál továbbra is kis, tesztekkel védett lépésekben haladunk. POSIX `/bin/sh` alatt nincs hordozható `local`, ezért a shell-függvények módosítható változói függvényhez kötött, egyértelmű neveket kapnak, hogy csökkentsük a globális névütközés kockázatát.
-
-## 9. Kompatibilitás
-
-A WOL Toolkit célrendszerei között modern Linux rendszerek mellett régebbi
-Synology DSM rendszerek is vannak.
-
-Ezért a főprogram továbbra is:
-
-```text
-#!/bin/sh
-```
-
-alapú, és a hordozhatóság fontosabb követelmény, mint Bash-specifikus
-kényelmi funkciók használata.
-
-Az AWK-kódban ugyanezen okból POSIX AWK megoldásokat részesítünk előnyben.
-
-A `lib/wol.awk` önállóan is futtatható AWK program. Shebang sora:
-
-```text
-#!/bin/awk -f
-```
-
-Ha `mode` nélkül indítjuk, röviden bemutatja saját célját, felsorolja a
-publikus módokat és kiírja azok használatát. A közvetlenül futtatható AWK
-programot ugyanúgy Git executable (`+x`) jogosultsággal tartjuk nyilván,
-mint a közvetlenül futtatható shell scripteket.
-
-## VERSION és RELEASE
-
-A projekt jelenleg a `VERSION` fájlban tartja a verziószámot.
-
-Későbbi feladatként bevezetünk egy külön, repository gyökerében található
-`RELEASE` fájlt is. A `VERSION` és a `RELEASE` szerepét külön kell tartani:
-a pontos formátumot, jelentést és a programból történő felhasználást a
-bevezetéskor rögzítjük. Az installernek majd a `RELEASE` fájlt is az
-alkalmazás saját könyvtárába kell telepítenie a `VERSION` mellé.
-
-Ezt a változtatást a jelenlegi Clean Code refaktorálás után, külön lépésként
-vezetjük be, megfelelő tesztekkel.
-
-A `VERSION` és `RELEASE` adatokból egységes programazonosító sort állítunk
-össze. A jelenleg javasolt formátum:
+A normál, embernek szánt futás bannerrel indul:
 
 ```text
 WOL Toolkit v1.3 r20261004 - pagyo & ChatGPT
 ```
 
-A verzió- és release-adatokat nem hardcode-oljuk a shell-kódban. A program a
-`VERSION` és `RELEASE` fájlból olvassa be őket. A normál, embernek szánt
-programazonosító (logo/banner) formája:
+A verzió- és release-adatok nem a shell-kódban vannak hardcode-olva, hanem a
+`VERSION` és `RELEASE` fájlból származnak.
 
-```text
-WOL Toolkit v1.3 r20261004 - pagyo & ChatGPT
-```
-
-A banner **minden normál `wol` futáskor megjelenik**.
-
-A `wol --version` ezzel szemben stabil, tömör, automatizálható interfész.
-Kimenete kizárólag a verzió- és release-azonosító, például:
+A `wol --version` stabil, tömör gépi interfész. Kimenete kizárólag:
 
 ```text
 v1.3 r20261004
 ```
 
-A `--version` nem ír ki bannert vagy más szöveget, nem végez hálózati
-műveletet, és nem dolgozza fel a hosts fájlt.
+Nem ír ki bannert, nem dolgozza fel a hosts fájlt és nem végez hálózati
+műveletet.
 
-A `--complete` szintén gépi interfész: kimenete kizárólag a completion
-adatokat tartalmazhatja, ezért ott sem jelenik meg banner.
+A `wol --complete` szintén gépi interfész: csak completion-adatot írhat ki,
+banner nélkül. A Bash completion ezt használja, így nincs külön
+completion-parser.
 
-A végleges szövegformátumot a RELEASE-mechanizmus bevezetésekor rögzítjük; a
-jelenlegi preferált forma a fenti `pagyo & ChatGPT` változat.
+## 6. WOL-küldés
 
-## Telepítés, frissítés és visszafelé kompatibilis eltávolítás
+A főprogram `main()` belépési pontot használ. A host felébresztésének
+magasabb szintű folyamata és a backend-specifikus küldés külön felelősség.
 
-Az installer a telepítés előtt megvizsgálja, hogy van-e már WOL Toolkit telepítve.
-A cél az, hogy frissítéskor csak bizonyítottan a WOL Toolkithez tartozó korábbi
-telepítést módosítsuk; egy ismeretlen eredetű `wol` programot soha ne töröljünk
-automatikusan.
+A backend prioritása:
 
-### Aktuális verziómodell
+```text
+wakeonlan -> etherwake -> wakelan
+```
 
-Ha a telepített példány már a `VERSION` + `RELEASE` modellt használja, az
-installer kiolvassa mindkét azonosítót, és összehasonlítja a telepítendő csomag
-azonosítóival.
+A `wakeonlan` UDP broadcastot használ; a program a felismert helyi
+broadcast címre ismételten küld, és szükség esetén
+`255.255.255.255:9` limited-broadcast fallbacket is használ.
 
-- Ha a telepített verzió **magasabb**, mint a telepítendő verzió, az installer
-  nem módosít semmit, és egyértelmű üzenetben közli, hogy újabb verzió van
-  telepítve.
-- Ha a verzió azonos és a telepített release **magasabb vagy egyenlő**, az
-  installer nem módosít semmit, és közli, hogy azonos vagy újabb kiadás van
-  telepítve.
-- Csak akkor indul eltávolítás és újratelepítés, ha a telepítendő
-  verzió/release ténylegesen újabb.
-- Az összehasonlításnál először a `VERSION`, azonos verzión belül pedig a
-  `RELEASE` dönt.
+Az `etherwake` esetén a felismert hálózati interfész explicit átadható.
+A `wakelan` régi DSM rendszerekhez megőrzött fallback.
 
-### Régi, VERSION + RELEASE előtti telepítések
+A backendek viselkedését fake parancsokkal izolált integrációs tesztek védik,
+így a tesztek nem küldenek valódi magic packetet.
 
-A címkézett `v1.0`, `v1.1`, `v1.2` és `v1.3` kiadások telepítőit
-történeti forrásként átvizsgáljuk. Minden régi változathoz olyan kellően
-egyedi fájl-, tartalom- vagy struktúramintát keresünk, amely alapján
-biztonságosan eldönthető, hogy a megtalált telepítés valóban a WOL Toolkit
-korábbi változata.
+## 7. VERSION és RELEASE
 
-Régi telepítést az installer **csak sikeres azonosítás után** távolíthat el.
-Ha a megtalált `wol` fájlról vagy telepítésről nem bizonyítható, hogy a
-WOL Toolkithez tartozik, az installer nem módosítja, hanem üzenettel leáll.
+A `VERSION` a program szemantikus verzióját tartalmazza, például `1.3`.
+A `RELEASE` az adott kiadás nyolc számjegyű release-azonosítója, jelenleg
+dátumformátumban, például `20261004`.
 
-Az eltávolítás előtt az installer minden esetben kiírja, hogy milyen
-telepítést azonosított és távolít el. Ez az új verziómodell szerinti
-telepítésekre és a régi modell szerint azonosított `v1.0`–`v1.3`
-változatokra egyaránt vonatkozik.
+A telepítő mind a csomag, mind a már telepített példány metaadatait validálja.
+A VERSION ponttal elválasztott numerikus komponensekből áll; a RELEASE
+pontosan nyolc számjegy.
 
-Az `uninstall.sh` ugyanezeket az azonosítási és biztonsági szabályokat
-használja. Ismeretlen eredetű `wol` programot az uninstaller sem töröl.
+Frissítési döntéskor először a VERSION számít. Csak azonos VERSION esetén
+hasonlítjuk össze a RELEASE értékét. Ezért például egy `1.2 r20991231`
+régebbi egy `1.3 r20261004` kiadásnál.
 
-A címkézett kiadások ellenőrzése alapján a `v1.0`–`v1.3` telepítők
-mind közvetlenül a `/usr/local/bin/wol` fájlt és opcionálisan az
-`/etc/bash_completion.d/wol` completion fájlt telepítették; saját
-`/usr/local/share/wol-toolkit` alkalmazáskönyvtáruk még nem volt.
+## 8. Biztonságos telepítés, frissítés és eltávolítás
 
-A legacy telepítéseket nem szöveges mintával, hanem a címkézett kiadások
-eredeti `bin/wol` fájljának SHA-256 ellenőrzőösszegével azonosítjuk:
+Az alapelv: automatikusan csak olyan korábbi telepítést módosítunk vagy
+törlünk, amelyet biztonságosan WOL Toolkitként azonosítottunk. Ismeretlen
+eredetű `wol` programot az installer és az uninstaller is érintetlenül hagy.
+
+Az aktuális VERSION + RELEASE modellnél az azonos vagy újabb telepített
+kiadás no-op. Régebbi, azonosított kiadás eltávolítható és az új csomag
+telepíthető. Sérült vagy hiányzó metaadat ismeretlen telepítésnek számít.
+
+### Legacy v1.0–v1.3 felismerés
+
+A történeti v1.0–v1.3 telepítések közvetlenül a
+`/usr/local/bin/wol` fájlt és opcionálisan az
+`/etc/bash_completion.d/wol` fájlt telepítették. Saját
+`/usr/local/share/wol-toolkit` könyvtáruk nem volt.
+
+A legacy főprogramot az eredeti tagelt `bin/wol` fájl pontos SHA-256
+ellenőrzőösszegével azonosítjuk:
 
 | Verzió | SHA-256 |
 | --- | --- |
@@ -393,17 +221,67 @@ eredeti `bin/wol` fájljának SHA-256 ellenőrzőösszegével azonosítjuk:
 | v1.2 | `3844a5aa6503d225931829c47ece7eb125f0b28f1858aee02687b5a1d1600bfc` |
 | v1.3 | `a18d52a366723eaff300f33bc4e9a6aa8e7cdf901b9fdf8a538ced9fbd7b409d` |
 
-Az ellenőrzőösszeg számításához elsődlegesen `sha256sum` használható,
-fallbackként pedig `openssl dgst -sha256`. Ha egyik sem érhető el, legacy
-telepítést nem tekintünk biztonságosan azonosítottnak, ezért nem töröljük.
+Elsődleges hash-eszköz a `sha256sum`, fallback az
+`openssl dgst -sha256`. Ha egyik sem érhető el, a legacy fájl nem
+azonosítható biztonságosan és nem törölhető. A kézzel módosított legacy fájl
+hash-e eltér, ezért szintén ismeretlenként marad érintetlen.
 
-A hash-alapú felismerés szándékosan szigorú: ha egy régi `wol` fájlt kézzel
-módosítottak, az ellenőrzőösszeg eltér, ezért az installer és az uninstaller
-ismeretlen telepítésként kezeli és érintetlenül hagyja. A telepítési hely
-önmagában soha nem jogosít törlésre.
+A történeti tagek eredeti főprogramjai teszt-fixture-ként is szerepelnek, így
+a legacy upgrade és uninstall nem csak mesterséges hash-értékekkel van
+tesztelve.
 
-A kompatibilitási felismerést és a frissítési döntéseket tesztekkel rögzítjük:
-a történeti telepítési minták, az ismeretlen `wol`, a régebbi
-VERSION/RELEASE, az azonos kiadás és az újabb telepített kiadás külön
-tesztesetet kap.
+## 9. Tesztelési stratégia
 
+A refaktorálást characterization/regressziós tesztekkel védjük. A tesztek
+célja a külső szerződések és az elkülönített komponensek viselkedésének
+védelme, nem a belső implementáció konzerválása.
+
+A közös belépési pont:
+
+```text
+tests/run-tests.sh
+```
+
+A runner minden tesztcsoportot megpróbál lefuttatni, majd összesített
+eredményt és megfelelő kilépési kódot ad.
+
+A tesztkészlet külön ellenőrzi többek között:
+
+- a CLI külső viselkedését;
+- a hosts/WOL AWK interfészt;
+- a hálózati AWK feldolgozást;
+- a MAC-választást és MAC-eltérés kezelését;
+- a WOL backendek küldési szerződését fake parancsokkal;
+- a telepítést, eltávolítást és symlinkes futást;
+- a VERSION/RELEASE frissítési döntéseket;
+- a legacy v1.0–v1.3 felismerést és frissítést.
+
+A közvetlenül futtatható scripteket Git executable (`+x`) jogosultsággal
+tartjuk nyilván. A runner maga is POSIX `/bin/sh` kompatibilis.
+
+## 10. Kompatibilitási határok
+
+A célrendszerek modern Linux rendszerek és régebbi Synology DSM rendszerek.
+Ezért POSIX shell és POSIX AWK megoldásokat használunk, és nem támaszkodunk
+GNU AWK-specifikus capture arrayre vagy `IGNORECASE`-re.
+
+A `lib/wol.awk` önállóan is futtatható AWK program
+`#!/bin/awk -f` shebanggel. `mode` nélkül rövid súgót és a publikus módokat
+írja ki.
+
+A hordozhatósági kompromisszumokat tudatosan kezeljük: ahol POSIX-on kívüli
+rendszereszközre van szükség, ott azt a támogatott célrendszereken való
+elérhetőség alapján választjuk, és lehetőség szerint fallbacket biztosítunk.
+
+## 11. Dokumentációs szabály
+
+A `README.md` a felhasználónak szól: telepítés, használat és külső
+viselkedés.
+
+A `DESIGN.md` csak a jelenlegi architektúrát és a tartós tervezési
+döntéseket tartalmazza. A jövőbeli munkát nem „tervezett” fejezetekben
+halmozzuk benne.
+
+A `TODO.md` kizárólag a még nyitott feladatok listája. Ha egy feladat
+elkészül, kivesszük a TODO-ból; ha a megoldás tartósan fontos, az eredményét a
+DESIGN vagy a README dokumentálja.
