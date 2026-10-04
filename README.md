@@ -79,7 +79,7 @@ A „Magic packet elküldve” azt jelenti, hogy a küldőprogram sikeresen lefu
 önmagában nem bizonyítja, hogy a távoli gép már felébredt.
 
 A `--version` csak a géppel is könnyen feldolgozható verzióazonosítót írja ki,
-például `v1.3 r20261004`. A normál futások bannerében ugyanez az adat jelenik
+például `v1.4 r20261004`. A normál futások bannerében ugyanez az adat jelenik
 meg a `VERSION` és `RELEASE` fájlból.
 
 ## Bash completion
@@ -121,3 +121,6 @@ a telepítő, és az `/etc/hosts` fájlt nem módosítja.
   `wol --complete` interfész.
 - **1.3:** interfész- és broadcast-felderítés, ismételt WOL-küldés,
   limited-broadcast fallback, explicit etherwake interfész és `--debug` mód.
+- **1.4:** Clean Code refaktorálás, külön shell/AWK modulok, VERSION/RELEASE
+  metaadatok, biztonságos frissítés és eltávolítás, valamint legacy v1.0–v1.3
+  telepítések SHA-256 alapú felismerése.
