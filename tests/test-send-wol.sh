@@ -88,7 +88,19 @@ run_wol()
     PATH="$FAKE_BIN" CALLS="$CALLS" HOSTS_FILE="$test_hosts" "$WOL" desktop >/dev/null 2>&1
 }
 
+run_version()
+{
+    PATH="$FAKE_BIN" "$WOL" --version
+}
+
 mkdir -p "$FAKE_BIN"
+
+reset_fakes
+expected_version="v$(IFS= read -r value < "$BASE/VERSION"; printf '%s' "$value") r$(IFS= read -r value < "$BASE/RELEASE"; printf '%s' "$value")"
+actual_version=$(run_version)
+status=$?
+expect_eq "version: restricted PATH exit status" "0" "$status"
+expect_eq "version: restricted PATH uses shell metadata reader" "$expected_version" "$actual_version"
 
 reset_fakes
 make_fake wakeonlan 'printf "wakeonlan %s\n" "$*" >> "$CALLS"'
