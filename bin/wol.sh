@@ -30,19 +30,7 @@ RELEASE_FILE="${WOL_RELEASE_FILE:-$SCRIPT_DIR/../RELEASE}"
 #   Writes the metadata value to standard output.
 #
 # Returns:
-#   0 on success; terminates the program through ##
-# Reports a fatal error and terminates the program.
-#
-# Parameters:
-#   $*  Error message text.
-#
-# Output:
-#   Writes a `HIBA:` message to standard error.
-#
-# Returns:
-#   Does not return; exits with status 1.
-#
-die() on invalid input.
+#   0 on success; terminates the program through die() on invalid input.
 #
 read_runtime_metadata()
 {
@@ -96,6 +84,18 @@ print_banner()
     printf 'WOL Toolkit %s - pagyo & ChatGPT\n' "$(get_version_string)"
 }
 
+##
+# Reports a fatal error and terminates the program.
+#
+# Parameters:
+#   $*  Error message text.
+#
+# Output:
+#   Writes a HIBA message to standard error.
+#
+# Returns:
+#   Does not return; exits with status 1.
+#
 die()
 {
     echo "HIBA: $*" >&2
