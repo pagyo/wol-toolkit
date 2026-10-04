@@ -30,6 +30,7 @@ run_test "Regression tests" "$BASE/regression.sh"
 run_test "AWK module tests" "$BASE/test-wol-awk.sh"
 run_test "Network AWK tests" "$BASE/test-network-awk.sh"
 run_test "Install/uninstall tests" "$BASE/test-install.sh"
+run_test "WOL backend tests" "$BASE/test-send-wol.sh"
 
 printf '\n========================================\n'
 printf 'Test suites: %s passed, %s failed\n' "$PASS" "$FAIL"
