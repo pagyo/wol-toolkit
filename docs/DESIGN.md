@@ -268,7 +268,8 @@ A tesztkészlet külön ellenőrzi többek között:
 - a VERSION/RELEASE frissítési döntéseket;
 - a legacy v1.0–v1.3 felismerést és frissítést;
 - a release-csomag felépítését, az automatikus RC-sorszámozást, a final ágat,
-  a RELEASE dátumkezelését és a végleges Git tag utáni tiltást.
+  a RELEASE dátumkezelését, a RELEASE commit és helyi Git tag létrehozását,
+  a tiszta tracked working tree követelményét és a végleges Git tag utáni tiltást.
 
 A közvetlenül futtatható scripteket Git executable (`+x`) jogosultsággal
 tartjuk nyilván. A runner maga is POSIX `/bin/sh` kompatibilis.
@@ -302,3 +303,17 @@ csomagkészítési folyamat tartós dokumentációja.
 A `TODO.md` kizárólag a még nyitott feladatok listája. Ha egy feladat
 elkészül, kivesszük a TODO-ból; ha a megoldás tartósan fontos, az eredményét a
 DESIGN, RELEASE vagy README dokumentálja.
+
+## 12. Helyi release tranzakció
+
+A `scripts/build-package.sh` a sikeres csomagkészítést helyi Git műveletekkel
+zárja le. A build csak nem commitolt tracked változások nélküli repositoryból
+indulhat. A tesztek és az archívum sikeres elkészülése után a builder rögzíti
+a megváltozott `RELEASE` fájlt egy külön commitban, majd az aktuális `HEAD`-re
+létrehozza a kiadást azonosító taget (`v<VERSION>-rcN` vagy `v<VERSION>`).
+Ha a RELEASE dátuma már megegyezik az aktuális nappal, üres commit nem készül.
+
+A builder szándékosan nem hajt végre `git push` műveletet. A lokális release
+állapot és a hálózati publikálás külön felelősség; ez különösen fontos több
+push cél használatakor. Egy már létrehozott RC taget nem írunk át: hibajavítás
+után új RC-sorszám készül.
