@@ -11,7 +11,7 @@ fejlesztői döntés.
 
 Kézzel a `VERSION` fájlban lévő programverziót kezeljük.
 
-A csomagkészítés automatizálható adatai:
+A csomagkészítő automatikusan kezeli:
 
 - az RC sorszáma (`rc1`, `rc2`, ...);
 - a `RELEASE` értéke, amely az adott csomag készítésének dátuma
@@ -111,8 +111,9 @@ YYYYMMDD
 20261004
 ```
 
-A célfolyamatban ezt a `build-package.sh` automatikusan az aktuális dátumra
-írja. A VERSION-t ezzel szemben nem módosítja.
+A `build-package.sh` ezt automatikusan az aktuális dátumra írja, de csak a
+teljes regressziós tesztkészlet sikeres lefutása után. A VERSION-t ezzel
+szemben nem módosítja.
 
 Ugyanahhoz a VERSION értékhez ezért több csomag is tartozhat:
 
@@ -164,10 +165,10 @@ A disztribúció futtatási, telepítési és felhasználói fájlokat tartalmaz
 A fejlesztői könyvtárak, például `.git`, `.idea`, `tests`, `docs` és
 `scripts` nem részei a telepíthető archívumnak.
 
-## 8. Interaktív használat
+## 8. Interaktív és automatizált használat
 
-A cél az, hogy a csomagkészítőnek ne kelljen kézzel `rc1`, `rc2` vagy
-`final` paramétert megadni. A script kérdezze meg, milyen csomag készül:
+Normál használatkor nem kell kézzel `rc1`, `rc2` vagy `final` értéket megadni.
+A script interaktívan megkérdezi, milyen csomag készüljön:
 
 ```text
 Milyen csomagot szeretnél készíteni?
@@ -177,8 +178,18 @@ Milyen csomagot szeretnél készíteni?
 ```
 
 RC választásakor a script maga állapítja meg és kijelzi a következő
-RC-sorszámot. Mindkét esetben kijelzi a VERSION, RELEASE és a készülő
-archívum nevét, mielőtt a csomag elkészül.
+RC-sorszámot. Mindkét esetben kijelzi a VERSION, RELEASE, a készülő archívum
+nevét és a tervezett Git taget, majd megerősítést kér.
+
+Tesztekhez és automatizált futtatáshoz a kérdések kihagyhatók:
+
+```sh
+sh scripts/build-package.sh --rc
+sh scripts/build-package.sh --final
+```
+
+Ezek a kapcsolók a kiadási állapotot választják ki; az RC sorszám továbbra is
+a Git tagekből származik.
 
 ## 9. Példa teljes életciklusra
 
