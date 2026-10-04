@@ -107,28 +107,20 @@ else
 fi
 rm -f "$PREFIX/bin/wol"
 
-mkdir -p "$PREFIX/share/wol-toolkit" "$PREFIX/bin"
+WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh" >/dev/null
 printf '%s\n' "9.0" > "$PREFIX/share/wol-toolkit/VERSION"
 printf '%s\n' "20990101" > "$PREFIX/share/wol-toolkit/RELEASE"
-printf '%s\n' "keep-newer-installation" > "$PREFIX/bin/wol"
 newer_output=$(WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh")
 case "$newer_output" in
     *"Azonos vagy ujabb WOL Toolkit van telepitve. Nincs teendo."*) pass "install: newer version is a no-op" ;;
     *) fail "install: newer version is a no-op" ;;
 esac
-if [ "$(cat "$PREFIX/bin/wol")" = "keep-newer-installation" ]; then
-    pass "install: newer installation remains untouched"
-else
-    fail "install: newer installation remains untouched"
-fi
-rm -rf "$PREFIX/share/wol-toolkit"
-rm -f "$PREFIX/bin/wol"
+expect_symlink "install: newer installation remains untouched" "$PREFIX/bin/wol" "../share/wol-toolkit/bin/wol.sh"
+WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/uninstall.sh" >/dev/null
 
 # Same VERSION with a newer RELEASE must remain untouched.
-mkdir -p "$PREFIX/share/wol-toolkit" "$PREFIX/bin"
-printf '%s\n' "1.3" > "$PREFIX/share/wol-toolkit/VERSION"
+WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh" >/dev/null
 printf '%s\n' "20261005" > "$PREFIX/share/wol-toolkit/RELEASE"
-printf '%s\n' "keep-newer-release" > "$PREFIX/bin/wol"
 newer_release_output=$(WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh")
 case "$newer_release_output" in
     *"Azonos vagy ujabb WOL Toolkit van telepitve. Nincs teendo."*)
@@ -138,19 +130,13 @@ case "$newer_release_output" in
         fail "install: newer release is a no-op"
         ;;
 esac
-if [ "$(cat "$PREFIX/bin/wol")" = "keep-newer-release" ]; then
-    pass "install: newer release remains untouched"
-else
-    fail "install: newer release remains untouched"
-fi
-rm -rf "$PREFIX/share/wol-toolkit"
-rm -f "$PREFIX/bin/wol"
+expect_symlink "install: newer release remains untouched" "$PREFIX/bin/wol" "../share/wol-toolkit/bin/wol.sh"
+WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/uninstall.sh" >/dev/null
 
 # A lower VERSION must be upgraded even if its RELEASE number is larger.
-mkdir -p "$PREFIX/share/wol-toolkit" "$PREFIX/bin"
+WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh" >/dev/null
 printf '%s\n' "1.2" > "$PREFIX/share/wol-toolkit/VERSION"
 printf '%s\n' "20991231" > "$PREFIX/share/wol-toolkit/RELEASE"
-printf '%s\n' "replace-older-version" > "$PREFIX/bin/wol"
 older_version_output=$(WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh")
 case "$older_version_output" in
     *"WOL Toolkit v1.2 r20991231 eltavolitasa..."*)
@@ -163,6 +149,45 @@ esac
 expect_symlink "install: older VERSION is upgraded" "$PREFIX/bin/wol" "../share/wol-toolkit/bin/wol.sh"
 
 WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/uninstall.sh" >/dev/null
+
+# Valid-looking metadata alone must not prove ownership.
+for structure_case in missing-main missing-wol-awk missing-network-awk missing-link wrong-link; do
+    rm -rf "$PREFIX/share/wol-toolkit"
+    rm -f "$PREFIX/bin/wol"
+    mkdir -p "$PREFIX/share/wol-toolkit/bin" "$PREFIX/share/wol-toolkit/lib" "$PREFIX/bin"
+    printf '%s\n' "1.3" > "$PREFIX/share/wol-toolkit/VERSION"
+    printf '%s\n' "20261003" > "$PREFIX/share/wol-toolkit/RELEASE"
+    cp "$BASE/bin/wol.sh" "$PREFIX/share/wol-toolkit/bin/wol.sh"
+    cp "$BASE/lib/wol.awk" "$PREFIX/share/wol-toolkit/lib/wol.awk"
+    cp "$BASE/lib/network.awk" "$PREFIX/share/wol-toolkit/lib/network.awk"
+    ln -s "../share/wol-toolkit/bin/wol.sh" "$PREFIX/bin/wol"
+
+    case "$structure_case" in
+        missing-main) rm -f "$PREFIX/share/wol-toolkit/bin/wol.sh" ;;
+        missing-wol-awk) rm -f "$PREFIX/share/wol-toolkit/lib/wol.awk" ;;
+        missing-network-awk) rm -f "$PREFIX/share/wol-toolkit/lib/network.awk" ;;
+        missing-link) rm -f "$PREFIX/bin/wol" ;;
+        wrong-link)
+            rm -f "$PREFIX/bin/wol"
+            ln -s "../share/something-else/wol.sh" "$PREFIX/bin/wol"
+            ;;
+    esac
+
+    if WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh" >/dev/null 2>&1; then
+        fail "install: $structure_case structure blocks installation"
+    else
+        pass "install: $structure_case structure blocks installation"
+    fi
+
+    if [ -f "$PREFIX/share/wol-toolkit/VERSION" ]; then
+        pass "install: $structure_case structure remains untouched"
+    else
+        fail "install: $structure_case structure remains untouched"
+    fi
+done
+
+rm -rf "$PREFIX/share/wol-toolkit"
+rm -f "$PREFIX/bin/wol"
 
 # A current-layout installation with broken metadata must never be removed.
 for broken_case in missing-version missing-release invalid-version invalid-release; do
