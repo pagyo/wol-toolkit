@@ -6,6 +6,16 @@ LEGACY_V1_1_SHA256="7a90608a2cab0dde930ec9c0840f51f0265882da8a9f67a5a09f35932b16
 LEGACY_V1_2_SHA256="3844a5aa6503d225931829c47ece7eb125f0b28f1858aee02687b5a1d1600bfc"
 LEGACY_V1_3_SHA256="a18d52a366723eaff300f33bc4e9a6aa8e7cdf901b9fdf8a538ced9fbd7b409d"
 
+##
+# Calculates a SHA-256 digest using the first supported hashing tool.
+#
+# Parameters:
+#   $1  File to hash.
+# Output:
+#   Writes the lowercase/implementation-provided hexadecimal digest.
+# Returns:
+#   0 on success; 1 when no supported SHA-256 tool is available.
+#
 calculate_sha256()
 {
     calculate_sha256_file="$1"
@@ -23,6 +33,16 @@ calculate_sha256()
     return 1
 }
 
+##
+# Identifies an original v1.0-v1.3 installation by its exact historical hash.
+#
+# Parameters:
+#   $1  Legacy wol executable to identify.
+# Output:
+#   Writes the matching legacy version number.
+# Returns:
+#   0 for a known original file; 1 for modified/unknown files or hashing failure.
+#
 identify_legacy_version()
 {
     identify_legacy_file="$1"
@@ -37,6 +57,16 @@ identify_legacy_version()
     esac
 }
 
+##
+# Reads one non-empty metadata value without requiring an external cat command.
+#
+# Parameters:
+#   $1  Metadata file path.
+# Output:
+#   Writes the first metadata line.
+# Returns:
+#   0 for a readable non-empty value; 1 otherwise.
+#
 read_metadata_file()
 {
     read_metadata_path="$1"
@@ -48,6 +78,14 @@ read_metadata_file()
     printf '%s\n' "$read_metadata_value"
 }
 
+##
+# Validates the numeric dotted version syntax accepted by installation compatibility code.
+#
+# Parameters:
+#   $1  Version string.
+# Returns:
+#   0 for a valid dotted numeric version; 1 otherwise.
+#
 is_valid_version()
 {
     is_valid_version_value="$1"
@@ -62,6 +100,14 @@ is_valid_version()
     esac
 }
 
+##
+# Validates the eight-digit RELEASE identifier.
+#
+# Parameters:
+#   $1  Release string.
+# Returns:
+#   0 when the value contains exactly eight digits; 1 otherwise.
+#
 is_valid_release()
 {
     is_valid_release_value="$1"
@@ -73,6 +119,14 @@ is_valid_release()
     esac
 }
 
+##
+# Verifies that an installed tree has the expected current WOL Toolkit ownership markers.
+#
+# Globals:
+#   APP_DIR, COMMAND_LINK
+# Returns:
+#   0 only when required files and the exact relative command symlink are present.
+#
 is_current_installation_structure()
 {
     [ -f "$APP_DIR/bin/wol.sh" ] || return 1
@@ -82,6 +136,14 @@ is_current_installation_structure()
     [ "$(readlink "$COMMAND_LINK")" = "../share/wol-toolkit/bin/wol.sh" ] || return 1
 }
 
+##
+# Classifies the existing installation without modifying it.
+#
+# Globals:
+#   APP_DIR, COMMAND_LINK; sets WOL_INSTALLED_KIND, WOL_INSTALLED_VERSION and WOL_INSTALLED_RELEASE.
+# Returns:
+#   0. Detection result is returned through the WOL_INSTALLED_* globals.
+#
 detect_installed_wol()
 {
     WOL_INSTALLED_KIND="none"
@@ -127,6 +189,17 @@ detect_installed_wol()
     fi
 }
 
+##
+# Compares dotted numeric versions component by component.
+#
+# Parameters:
+#   $1  Left version.
+#   $2  Right version.
+# Output:
+#   Writes -1, 0 or 1.
+# Returns:
+#   0 when AWK completes successfully.
+#
 compare_versions()
 {
     compare_versions_left="$1"
@@ -149,6 +222,14 @@ compare_versions()
     '
 }
 
+##
+# Checks whether the detected current installation must be protected from downgrade/reinstall.
+#
+# Globals:
+#   WOL_INSTALLED_VERSION, WOL_INSTALLED_RELEASE, TARGET_VERSION, TARGET_RELEASE
+# Returns:
+#   0 if installed is newer, or same VERSION with same/newer RELEASE; 1 otherwise.
+#
 installed_is_same_or_newer()
 {
     installed_compare=$(compare_versions "$WOL_INSTALLED_VERSION" "$TARGET_VERSION")
@@ -160,6 +241,16 @@ installed_is_same_or_newer()
         'BEGIN { exit !((installed + 0) >= (target + 0)) }'
 }
 
+##
+# Removes only an installation previously classified as safely owned by WOL Toolkit.
+#
+# Globals:
+#   WOL_INSTALLED_KIND, WOL_INSTALLED_VERSION, WOL_INSTALLED_RELEASE, APP_DIR, COMMAND_LINK, COMPLETION_FILE
+# Output:
+#   Writes a description of the removal.
+# Returns:
+#   0 for current/legacy/none; 1 for unknown installation state.
+#
 remove_detected_wol()
 {
     case "$WOL_INSTALLED_KIND" in
