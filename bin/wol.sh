@@ -178,13 +178,14 @@ send_wol()
 
 list_hosts()
 {
-    host_list=$(awk -v mode=list -f "$AWK_LIB" "$HOSTS_FILE")
+    completion_hosts=$(awk -v mode=complete -f "$AWK_LIB" "$HOSTS_FILE")
 
-    if [ -n "$host_list" ]; then
-        printf '%s\n' "$host_list"
-    else
+    if [ -z "$completion_hosts" ]; then
         echo "Nincs WOL-ra konfiguralt gep az alabbi fajlban: $HOSTS_FILE"
+        return 0
     fi
+
+    awk -v mode=list -f "$AWK_LIB" "$HOSTS_FILE"
 }
 
 list_completion_hosts()
