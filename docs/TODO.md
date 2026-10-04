@@ -6,10 +6,6 @@ gyökérben található `README.md`-be kerül.
 
 ## Következő kiadás előtt
 
-- Az aktuális telepítési modell azonosításának további szigorítása: csak olyan
-  `VERSION` + `RELEASE` struktúrát szabad saját telepítésként eltávolítani,
-  amelyről a könyvtár- és symlinkstruktúra alapján is bizonyítható, hogy a
-  WOL Toolkithez tartozik.
 - Az installer/uninstaller további szélső eseteinek tesztelése, beleértve a
   hiányzó hash-eszközt és a módosított legacy fájlt.
 - A `bin/wol.sh` verzióadat-beolvasásának ellenőrzése: ne vezessen be
