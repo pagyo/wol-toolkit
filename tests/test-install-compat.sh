@@ -13,6 +13,18 @@ COMPLETION_FILE="/unused/completion"
 PASS=0
 FAIL=0
 
+pass()
+{
+    PASS=$((PASS + 1))
+    printf 'PASS: %s\n' "$1"
+}
+
+fail()
+{
+    FAIL=$((FAIL + 1))
+    printf 'FAIL: %s\n' "$1" >&2
+}
+
 check_equal()
 {
     check_equal_name="$1"
