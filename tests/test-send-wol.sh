@@ -73,6 +73,9 @@ reset_fakes()
 esac'
     make_fake arp 'exit 0'
     make_fake sleep 'exit 0'
+    make_fake wakeonlan 'exit 127'
+    make_fake etherwake 'exit 127'
+    make_fake wakelan 'exit 127'
 }
 
 run_wol()
@@ -83,6 +86,7 @@ run_wol()
 mkdir -p "$FAKE_BIN"
 
 reset_fakes
+rm -f "$FAKE_BIN/wakeonlan"
 make_fake wakeonlan 'printf "wakeonlan %s\n" "$*" >> "$CALLS"'
 run_wol
 status=$?
@@ -96,6 +100,7 @@ EOF
 expect_eq "wakeonlan: specific and fallback broadcasts" "$expected" "$(cat "$CALLS")"
 
 reset_fakes
+rm -f "$FAKE_BIN/wakeonlan" "$FAKE_BIN/etherwake"
 make_fake etherwake 'printf "etherwake %s\n" "$*" >> "$CALLS"'
 run_wol
 status=$?
@@ -108,6 +113,7 @@ EOF
 expect_eq "etherwake: interface and duplicate send" "$expected" "$(cat "$CALLS")"
 
 reset_fakes
+rm -f "$FAKE_BIN/wakeonlan" "$FAKE_BIN/etherwake" "$FAKE_BIN/wakelan"
 make_fake wakelan 'printf "wakelan %s\n" "$*" >> "$CALLS"'
 run_wol
 status=$?
