@@ -1,0 +1,120 @@
+#!/bin/sh
+# Characterization/regression tests for the current WOL Toolkit CLI.
+# These tests intentionally exercise the program from the outside so that
+# internal refactoring does not make the safety net obsolete.
+
+set -u
+
+BASE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+WOL="$BASE/bin/wol"
+HOSTS="$BASE/tests/fixtures/hosts"
+
+PASS=0
+FAIL=0
+
+pass()
+{
+    PASS=$((PASS + 1))
+    printf 'PASS: %s\n' "$1"
+}
+
+fail()
+{
+    FAIL=$((FAIL + 1))
+    printf 'FAIL: %s\n' "$1" >&2
+}
+
+expect_eq()
+{
+    name="$1"
+    expected="$2"
+    actual="$3"
+
+    if [ "$actual" = "$expected" ]; then
+        pass "$name"
+    else
+        fail "$name"
+        printf '  expected: <%s>\n' "$expected" >&2
+        printf '  actual  : <%s>\n' "$actual" >&2
+    fi
+}
+
+expect_contains()
+{
+    name="$1"
+    haystack="$2"
+    needle="$3"
+
+    case "$haystack" in
+        *"$needle"*) pass "$name" ;;
+        *)
+            fail "$name"
+            printf '  missing : <%s>\n' "$needle" >&2
+            ;;
+    esac
+}
+
+expect_not_contains()
+{
+    name="$1"
+    haystack="$2"
+    needle="$3"
+
+    case "$haystack" in
+        *"$needle"*)
+            fail "$name"
+            printf '  unexpected: <%s>\n' "$needle" >&2
+            ;;
+        *) pass "$name" ;;
+    esac
+}
+
+[ -f "$WOL" ] || {
+    echo "FAIL: program not found: $WOL" >&2
+    exit 1
+}
+
+[ -f "$HOSTS" ] || {
+    echo "FAIL: fixture not found: $HOSTS" >&2
+    exit 1
+}
+
+# --complete is the safest public parser interface: it does not resolve hosts
+# and never sends a magic packet.
+completion=$(HOSTS_FILE="$HOSTS" "$WOL" --complete)
+status=$?
+expect_eq "--complete exit status" "0" "$status"
+
+expected_completion=$(cat <<'EOF'
+desktop
+laptop
+nas
+mixedcase
+comma-prefix
+semicolon-prefix
+ethernet-first
+EOF
+)
+expect_eq "--complete host set and order" "$expected_completion" "$completion"
+expect_contains "alias line exposes primary host" "$completion" "nas"
+expect_not_contains "alias is not currently a completion entry" "$completion" "aliasnas"
+expect_not_contains "Wi-Fi-only host is excluded" "$completion" "wifi-only"
+expect_not_contains "line without comment/MAC is excluded" "$completion" "no-comment"
+expect_not_contains "commented-out host is excluded" "$completion" "commented-out"
+
+# Listing uses the same current parser rules and records the first Ethernet MAC.
+listing=$(HOSTS_FILE="$HOSTS" "$WOL")
+status=$?
+expect_eq "host listing exit status" "0" "$status"
+expect_contains "plain Ethernet MAC" "$listing" "AA:BB:CC:DD:EE:01"
+expect_contains "MAC after Wi-Fi MAC" "$listing" "BB:CC:DD:EE:FF:03"
+expect_contains "mixed-case WiFi marker" "$listing" "CC:DD:EE:FF:00:07"
+expect_contains "comma before wifi marker" "$listing" "DD:EE:FF:00:11:09"
+expect_contains "semicolon/tab wifi marker" "$listing" "EE:FF:00:11:22:0B"
+expect_contains "first Ethernet MAC wins" "$listing" "FF:00:11:22:33:0C"
+expect_not_contains "Wi-Fi MAC is not selected" "$listing" "AA:BB:CC:DD:EE:02"
+expect_not_contains "Wi-Fi-only MAC is not listed" "$listing" "AA:BB:CC:DD:EE:05"
+
+printf '\nResult: %s passed, %s failed\n' "$PASS" "$FAIL"
+
+[ "$FAIL" -eq 0 ]
