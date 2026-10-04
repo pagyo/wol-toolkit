@@ -33,7 +33,9 @@ run_test "Install/uninstall tests" "$BASE/test-install.sh"
 run_test "Install compatibility tests" "$BASE/test-install-compat.sh"
 run_test "Legacy install tests" "$BASE/test-legacy-install.sh"
 run_test "WOL backend tests" "$BASE/test-send-wol.sh"
-run_test "Package build tests" "$BASE/test-build-package.sh"
+if [ "${WOL_SKIP_PACKAGE_TEST:-0}" != 1 ]; then
+    run_test "Package build tests" "$BASE/test-package.sh"
+fi
 
 printf '\n========================================\n'
 printf 'Test suites: %s passed, %s failed\n' "$PASS" "$FAIL"
