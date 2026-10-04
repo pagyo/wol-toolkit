@@ -103,6 +103,27 @@ Alapeszközök: `/bin/sh`, `awk`, `tr`, `command`.
 Opcionális hálózati eszközök: `getent`, `ip`, `arp`.
 Legalább egy WOL backend szükséges: `wakeonlan`, `etherwake` vagy `wakelan`.
 
+## Kiadási csomag készítése
+
+A kiadási csomagot a repository gyökeréből a következő paranccsal lehet
+elkészíteni:
+
+```sh
+sh scripts/build-package.sh rc1
+```
+
+Az `rc1` egy release candidate jelölés. A script előbb lefuttatja a teljes
+tesztkészletet, majd a `dist/` könyvtárba készít egy telepíthető
+`tar.gz` csomagot. A végleges kiadásnál a jelölés `final`:
+
+```sh
+sh scripts/build-package.sh final
+```
+
+A csomag csak a futtatáshoz, telepítéshez és felhasználói dokumentációhoz
+szükséges fájlokat tartalmazza; a `.git`, `.idea`, `tests`, `docs` és
+`scripts` fejlesztői könyvtárak nem kerülnek bele.
+
 ## Eltávolítás
 
 ```sh
