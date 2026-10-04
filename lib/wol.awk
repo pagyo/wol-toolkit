@@ -10,7 +10,7 @@
 function is_wifi(prefix, normalized_prefix)
 {
     normalized_prefix = tolower(prefix)
-    return (normalized_prefix ~ /(^|[ 	,;])wifi[ 	]*:[ 	]*$/)
+    return (normalized_prefix ~ /(^|[ \t,;])wifi[ \t]*:[ \t]*$/)
 }
 
 function find_ethernet_mac(text, remaining, prefix, ethernet_mac)
@@ -44,11 +44,16 @@ function line_contains_host(expected_host_name, field_index)
 }
 
 BEGIN {
-    if (mode == "list") {\n        printf "%-18s %-16s %s\\n", "GEP", "IP", "ETHERNET MAC"\n        printf "%-18s %-16s %s\\n", "------------------", "----------------", "-----------------"\n    }\n\n    mac_re = "[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]"
+    if (mode == "list") {
+        printf "%-18s %-16s %s\n", "GEP", "IP", "ETHERNET MAC"
+        printf "%-18s %-16s %s\n", "------------------", "----------------", "-----------------"
+    }
+
+    mac_re = "[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]"
 }
 
 # Ignore comments and lines that cannot contain a host name.
-/^[ 	]*#/ { next }
+/^[ \t]*#/ { next }
 NF < 2 { next }
 
 {
@@ -88,4 +93,3 @@ NF < 2 { next }
             printf "%-18s %-16s %s\n", primary_host_name, ip_address, ethernet_mac
     }
 }
-
