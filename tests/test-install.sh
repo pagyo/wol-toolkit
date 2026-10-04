@@ -72,6 +72,21 @@ expect_file "install: RELEASE" "$PREFIX/share/wol-toolkit/RELEASE"
 expect_file "install: Bash completion" "$SYSCONFDIR/bash_completion.d/wol"
 expect_symlink "install: wol command symlink" "$PREFIX/bin/wol" "../share/wol-toolkit/bin/wol.sh"
 
+# A restrictive root umask must not make the installed command root-only.
+WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/uninstall.sh" >/dev/null
+(
+    umask 077
+    WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh" >/dev/null
+)
+if [ -x "$PREFIX/share/wol-toolkit" ] &&
+   [ -x "$PREFIX/share/wol-toolkit/bin" ] &&
+   [ -x "$PREFIX/share/wol-toolkit/lib" ] &&
+   "$PREFIX/bin/wol" --version >/dev/null 2>&1; then
+    pass "install: restrictive umask keeps command usable"
+else
+    fail "install: restrictive umask keeps command usable"
+fi
+
 installed_version=$("$PREFIX/bin/wol" --version)
 if [ "$installed_version" = "v$PROGRAM_VERSION r$PROGRAM_RELEASE" ]; then
     pass "install: version metadata is usable"
