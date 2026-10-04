@@ -63,6 +63,17 @@ else
     echo "PASS: unknown legacy hash is rejected"
 fi
 
+calculate_sha256()
+{
+    return 1
+}
+
+if identify_legacy_version ignored >/dev/null 2>&1; then
+    fail "legacy hash: unavailable hash tool rejects identification"
+else
+    pass "legacy hash: unavailable hash tool rejects identification"
+fi
+
 check_equal "version compare: older" "-1" "$(compare_versions 1.3 1.4)"
 check_equal "version compare: equal" "0" "$(compare_versions 1.3 1.3)"
 check_equal "version compare: newer" "1" "$(compare_versions 2.0 1.9)"
