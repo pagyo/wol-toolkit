@@ -148,8 +148,33 @@ git -C "$TEST_REPO" checkout -- README.md
 RC1_PACKAGE="wol-toolkit-$TEST_VERSION-rc1-r$TODAY"
 RC1_ARCHIVE="$TEST_REPO/dist/$RC1_PACKAGE.tar.gz"
 BEFORE_RC1=$(git -C "$TEST_REPO" rev-parse HEAD)
-WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc >/dev/null
+RC1_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc)
 assert_archive_contents "$RC1_PACKAGE" "$RC1_ARCHIVE"
+
+case "$RC1_OUTPUT" in
+    *"A RELEASE módosult, és commitba került."*)
+        pass "RC output reports RELEASE commit"
+        ;;
+    *)
+        fail "RC output reports RELEASE commit"
+        ;;
+esac
+case "$RC1_OUTPUT" in
+    *"Git tag készült: v$TEST_VERSION-rc1"*)
+        pass "RC output reports created tag"
+        ;;
+    *)
+        fail "RC output reports created tag"
+        ;;
+esac
+case "$RC1_OUTPUT" in
+    *"Git push nem történt."*"A push-t szándékosan kézzel kell kiadni"*)
+        pass "RC output explains manual push safety boundary"
+        ;;
+    *)
+        fail "RC output explains manual push safety boundary"
+        ;;
+esac
 
 CURRENT_RELEASE=$(IFS= read -r value < "$TEST_REPO/RELEASE"; printf '%s' "$value")
 [ "$CURRENT_RELEASE" = "$TODAY" ] &&
@@ -175,7 +200,7 @@ RC1_TAG="v$TEST_VERSION-rc1"
 RC2_PACKAGE="wol-toolkit-$TEST_VERSION-rc2-r$TODAY"
 RC2_ARCHIVE="$TEST_REPO/dist/$RC2_PACKAGE.tar.gz"
 BEFORE_RC2=$(git -C "$TEST_REPO" rev-parse HEAD)
-WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc >/dev/null
+RC2_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc)
 [ -f "$RC2_ARCHIVE" ] &&
     pass "RC tag increments rc1 to rc2" ||
     fail "RC tag increments rc1 to rc2"
@@ -184,6 +209,15 @@ AFTER_RC2=$(git -C "$TEST_REPO" rev-parse HEAD)
 [ "$AFTER_RC2" = "$BEFORE_RC2" ] &&
     pass "unchanged RELEASE does not create empty commit" ||
     fail "unchanged RELEASE does not create empty commit"
+
+case "$RC2_OUTPUT" in
+    *"A RELEASE nem változott, ezért új RELEASE commit nem készült."*)
+        pass "same-day RC output reports no RELEASE commit"
+        ;;
+    *)
+        fail "same-day RC output reports no RELEASE commit"
+        ;;
+esac
 
 RC2_TAG="v$TEST_VERSION-rc2"
 [ "$(git -C "$TEST_REPO" rev-parse "$RC2_TAG^{}" 2>/dev/null)" = "$AFTER_RC2" ] &&
