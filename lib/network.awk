@@ -8,6 +8,12 @@
 ##
 # Prints the first IPv4 address from getent hosts output and stops processing.
 #
+# Input:
+#   Current AWK record; field 1 is expected to contain the resolved address.
+#
+# Returns:
+#   No value. On a match, writes the IPv4 address and exits the AWK program.
+#
 function print_getent_ipv4()
 {
     if ($1 ~ /^[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*/) {
@@ -17,7 +23,13 @@ function print_getent_ipv4()
 }
 
 ##
-# Prints the MAC address following the lladdr field in ip neigh output and stops processing.
+# Prints the MAC address following the lladdr field in ip neigh output.
+#
+# Local variables:
+#   field_index   Field currently being inspected.
+#
+# Returns:
+#   No value. On a match, writes the MAC address and exits the AWK program.
 #
 function print_neighbor_mac(    field_index)
 {
@@ -30,7 +42,16 @@ function print_neighbor_mac(    field_index)
 }
 
 ##
-# Prints the first MAC address found in arp output and stops processing.
+# Prints the first syntactically valid MAC address found in arp output.
+#
+# Globals:
+#   mac_re        Regular expression used to recognize a complete MAC field.
+#
+# Local variables:
+#   field_index   Field currently being inspected.
+#
+# Returns:
+#   No value. On a match, writes the MAC address and exits the AWK program.
 #
 function print_arp_mac(    field_index)
 {
@@ -43,7 +64,13 @@ function print_arp_mac(    field_index)
 }
 
 ##
-# Prints the interface following the dev field in ip route output and stops processing.
+# Prints the interface following the dev field in ip route output.
+#
+# Local variables:
+#   field_index   Field currently being inspected.
+#
+# Returns:
+#   No value. On a match, writes the interface name and exits the AWK program.
 #
 function print_route_interface(    field_index)
 {
@@ -56,7 +83,13 @@ function print_route_interface(    field_index)
 }
 
 ##
-# Prints the broadcast address following the brd field in ip addr output and stops processing.
+# Prints the broadcast address following the brd field in ip addr output.
+#
+# Local variables:
+#   field_index   Field currently being inspected.
+#
+# Returns:
+#   No value. On a match, writes the broadcast address and exits the AWK program.
 #
 function print_broadcast_address(    field_index)
 {
