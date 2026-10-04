@@ -6,7 +6,7 @@
 set -u
 
 BASE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-WOL="$BASE/bin/wol"
+WOL="$BASE/bin/wol.sh"
 HOSTS="$BASE/tests/fixtures/hosts"
 
 PASS=0
