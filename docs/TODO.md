@@ -1,12 +1,14 @@
 # WOL Toolkit – TODO
 
 Ez a fájl kizárólag a még nyitott fejlesztési feladatokat tartalmazza.
-Az elkészült megoldások tartós dokumentációja a `DESIGN.md`-be vagy a
-gyökérben található `README.md`-be kerül.
+Az elkészült megoldások tartós dokumentációja a `DESIGN.md`, a
+`RELEASE.md` vagy a gyökérben található `README.md` fájlba kerül.
 
 ## Következő kiadás előtt
 
-- A teljes regressziós tesztkészlet futtatása Linux Mint alatt, majd lehetőség
-  szerint valódi Synology DSM környezetben is.
-- A `RELEASE` véglegesítése az 1.4 kiadáshoz.
-- Az 1.4 kiadás/tag elkészítése csak a teljes tesztkészlet sikeres futása után.
+- Az `1.4.0-rc1` csomag elkészítése a `scripts/build-package.sh` segítségével.
+- Az elkészült RC kipróbálása lehetőség szerint valódi Synology DSM
+  környezetben is.
+- A sikeresen elfogadott RC Git tagjának elkészítése és pusholása.
+- Az `1.4.0` végleges kiadás/tag elkészítése csak a kiadásjelölt
+  célrendszeres ellenőrzése után.
