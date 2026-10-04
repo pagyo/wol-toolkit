@@ -200,8 +200,10 @@ next_rc_number()
         else
             RC_NUMBER="$rc_number"
             LOCAL_TAG_REPLACE="no"
-            tag_exists "$rc_tag" && LOCAL_TAG_REPLACE="yes"
-            return
+            if tag_exists "$rc_tag"; then
+                LOCAL_TAG_REPLACE="yes"
+            fi
+            return 0
         fi
     done
 }
