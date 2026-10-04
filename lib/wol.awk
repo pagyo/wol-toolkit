@@ -1,3 +1,4 @@
+#!/bin/awk -f
 # WOL Toolkit - hosts/WOL parser
 #
 # Public interface:
@@ -44,6 +45,19 @@ function line_contains_host(expected_host_name, field_index)
 }
 
 BEGIN {
+    if (mode == "") {
+        print "wol.awk - WOL Toolkit hosts parser"
+        print ""
+        print "Reads WOL host information from a hosts file."
+        print "Modes: saved_mac, list, complete"
+        print ""
+        print "Usage:"
+        print "  wol.awk -v mode=saved_mac -v host_name=HOST HOSTS_FILE"
+        print "  wol.awk -v mode=list HOSTS_FILE"
+        print "  wol.awk -v mode=complete HOSTS_FILE"
+        exit
+    }
+
     if (mode == "list") {
         printf "%-18s %-16s %s\n", "GEP", "IP", "ETHERNET MAC"
         printf "%-18s %-16s %s\n", "------------------", "----------------", "-----------------"
