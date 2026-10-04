@@ -30,8 +30,8 @@ have()
 
 get_ip()
 {
-    name="$1"
-    ip=""
+    host_name="$1"
+    ip_address=""
 
     if have getent; then
         ip_address=$(getent hosts "$host_name" 2>/dev/null |
@@ -54,8 +54,8 @@ get_saved_mac()
 
 get_current_mac()
 {
-    ip="$1"
-    mac=""
+    ip_address="$1"
+    mac_address=""
 
     if have ip; then
         mac_address=$(ip neigh show "$ip_address" 2>/dev/null |
@@ -99,8 +99,8 @@ get_broadcast()
 
 send_wol()
 {
-    ipaddr="$1"
-    mac="$2"
+    ip_address="$1"
+    mac_address="$2"
     interface_name=$(get_route_iface "$ip_address")
     broadcast_address=$(get_broadcast "$interface_name")
 
