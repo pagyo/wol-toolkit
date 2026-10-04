@@ -331,3 +331,52 @@ adatokat tartalmazhatja, ezért ott sem jelenik meg banner.
 A végleges szövegformátumot a RELEASE-mechanizmus bevezetésekor rögzítjük; a
 jelenlegi preferált forma a fenti `pagyo & ChatGPT` változat.
 
+## Telepítés, frissítés és visszafelé kompatibilis eltávolítás
+
+Az installer a telepítés előtt megvizsgálja, hogy van-e már WOL Toolkit telepítve.
+A cél az, hogy frissítéskor csak bizonyítottan a WOL Toolkithez tartozó korábbi
+telepítést módosítsuk; egy ismeretlen eredetű `wol` programot soha ne töröljünk
+automatikusan.
+
+### Aktuális verziómodell
+
+Ha a telepített példány már a `VERSION` + `RELEASE` modellt használja, az
+installer kiolvassa mindkét azonosítót, és összehasonlítja a telepítendő csomag
+azonosítóival.
+
+- Ha a telepített verzió **magasabb**, mint a telepítendő verzió, az installer
+  nem módosít semmit, és egyértelmű üzenetben közli, hogy újabb verzió van
+  telepítve.
+- Ha a verzió azonos és a telepített release **magasabb vagy egyenlő**, az
+  installer nem módosít semmit, és közli, hogy azonos vagy újabb kiadás van
+  telepítve.
+- Csak akkor indul eltávolítás és újratelepítés, ha a telepítendő
+  verzió/release ténylegesen újabb.
+- Az összehasonlításnál először a `VERSION`, azonos verzión belül pedig a
+  `RELEASE` dönt.
+
+### Régi, VERSION + RELEASE előtti telepítések
+
+A címkézett `v1.0`, `v1.1`, `v1.2` és `v1.3` kiadások telepítőit
+történeti forrásként átvizsgáljuk. Minden régi változathoz olyan kellően
+egyedi fájl-, tartalom- vagy struktúramintát keresünk, amely alapján
+biztonságosan eldönthető, hogy a megtalált telepítés valóban a WOL Toolkit
+korábbi változata.
+
+Régi telepítést az installer **csak sikeres azonosítás után** távolíthat el.
+Ha a megtalált `wol` fájlról vagy telepítésről nem bizonyítható, hogy a
+WOL Toolkithez tartozik, az installer nem módosítja, hanem üzenettel leáll.
+
+Az eltávolítás előtt az installer minden esetben kiírja, hogy milyen
+telepítést azonosított és távolít el. Ez az új verziómodell szerinti
+telepítésekre és a régi modell szerint azonosított `v1.0`–`v1.3`
+változatokra egyaránt vonatkozik.
+
+Az `uninstall.sh` ugyanezeket az azonosítási és biztonsági szabályokat
+használja. Ismeretlen eredetű `wol` programot az uninstaller sem töröl.
+
+A kompatibilitási felismerést és a frissítési döntéseket tesztekkel rögzítjük:
+a történeti telepítési minták, az ismeretlen `wol`, a régebbi
+VERSION/RELEASE, az azonos kiadás és az újabb telepített kiadás külön
+tesztesetet kap.
+
