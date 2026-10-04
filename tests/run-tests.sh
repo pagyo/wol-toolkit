@@ -1,0 +1,32 @@
+#!/bin/sh
+# Common test runner for WOL Toolkit.
+# Runs every test suite and returns non-zero if any suite fails.
+
+BASE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+
+PASS=0
+FAIL=0
+
+run_test()
+{
+    test_name="$1"
+    test_file="$2"
+
+    printf '\n=== %s ===\n' "$test_name"
+
+    if sh "$test_file"; then
+        PASS=$((PASS + 1))
+        printf '=== PASS: %s ===\n' "$test_name"
+    else
+        FAIL=$((FAIL + 1))
+        printf '=== FAIL: %s ===\n' "$test_name" >&2
+    fi
+}
+
+run_test "Regression tests" "$BASE/regression.sh"
+
+printf '\n========================================\n'
+printf 'Test suites: %s passed, %s failed\n' "$PASS" "$FAIL"
+printf '========================================\n'
+
+[ "$FAIL" -eq 0 ]
