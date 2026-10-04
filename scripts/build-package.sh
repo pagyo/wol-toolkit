@@ -8,6 +8,16 @@ set -eu
 BASE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 MODE="${1:-}"
 
+##
+# Reads and validates the manually maintained MAJOR.MINOR.PATCH version.
+#
+# Globals:
+#   BASE       Repository root containing VERSION.
+#   VERSION    Set to the validated version on success.
+#
+# Returns:
+#   0 on success; exits with status 1 for missing or invalid VERSION.
+#
 read_version()
 {
     IFS= read -r build_version < "$BASE/VERSION" || build_version=""
@@ -27,6 +37,15 @@ read_version()
     VERSION="$build_version"
 }
 
+##
+# Ensures that release identity can be derived from local Git history.
+#
+# Globals:
+#   BASE  Repository root.
+#
+# Returns:
+#   0 when Git is available and BASE is a work tree; otherwise exits with 1.
+#
 ensure_git_repository()
 {
     command -v git >/dev/null 2>&1 || {
@@ -40,11 +59,30 @@ ensure_git_repository()
     }
 }
 
+##
+# Checks whether an exact local Git tag exists.
+#
+# Parameters:
+#   $1  Tag name without refs/tags/ prefix.
+#
+# Returns:
+#   0 if the tag exists; non-zero otherwise.
+#
 tag_exists()
 {
     git -C "$BASE" rev-parse -q --verify "refs/tags/$1" >/dev/null 2>&1
 }
 
+##
+# Finds the next RC number from official v<VERSION>-rcN Git tags.
+#
+# Globals:
+#   VERSION     Version whose RC sequence is inspected.
+#   RC_NUMBER   Set to max(existing RC numbers) + 1; rc1 when none exist.
+#
+# Returns:
+#   0.
+#
 next_rc_number()
 {
     rc_max=0
@@ -62,6 +100,18 @@ next_rc_number()
     RC_NUMBER=$((rc_max + 1))
 }
 
+##
+# Selects release-candidate or final build mode.
+#
+# Globals:
+#   MODE  Optional --rc/--final input; replaced by rc/final after selection.
+#
+# Side effects:
+#   Prompts on standard input when no command-line mode was supplied.
+#
+# Returns:
+#   0 for a valid selection; exits with 1 for invalid input.
+#
 choose_mode()
 {
     if [ -n "$MODE" ]; then
@@ -93,6 +143,15 @@ choose_mode()
     esac
 }
 
+##
+# Derives RELEASE, package name and planned Git tag for the selected build.
+#
+# Globals:
+#   VERSION, MODE; sets RELEASE, CHANNEL, PACKAGE_NAME and PLANNED_TAG.
+#
+# Returns:
+#   0 on success; exits with 1 if the final VERSION tag already exists.
+#
 prepare_package_identity()
 {
     RELEASE=$(date '+%Y%m%d')
@@ -115,6 +174,18 @@ prepare_package_identity()
     fi
 }
 
+##
+# Displays the complete build identity and asks for confirmation in interactive mode.
+#
+# Parameters:
+#   $1  Non-empty for automation mode, which skips the confirmation prompt.
+#
+# Globals:
+#   VERSION, CHANNEL, RELEASE, PACKAGE_NAME, PLANNED_TAG.
+#
+# Returns:
+#   0 when confirmed/automated; exits successfully when the user cancels.
+#
 confirm_build()
 {
     printf '\nVERSION : %s\n' "$VERSION"
@@ -146,6 +217,15 @@ STAGE_ROOT="$DIST_DIR/.stage-$$"
 STAGE_DIR="$STAGE_ROOT/$PACKAGE_NAME"
 ARCHIVE="$DIST_DIR/$PACKAGE_NAME.tar.gz"
 
+##
+# Removes the process-specific staging directory on normal exit or interruption.
+#
+# Globals:
+#   STAGE_ROOT  Temporary package staging root.
+#
+# Returns:
+#   Exit status of rm; trap callers do not depend on it.
+#
 cleanup()
 {
     rm -rf "$STAGE_ROOT"
