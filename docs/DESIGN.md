@@ -119,8 +119,10 @@ Elsősorban ide kerül a `/etc/hosts` WOL-specifikus feldolgozása, például:
 - az Ethernet MAC kiválasztása;
 - a hosthoz tartozó WOL-adatok feldolgozása.
 
-Nem cél minden rövid AWK-kifejezés mechanikus kiszervezése. Az egyszerű,
-helyi adatkinyerés maradhat a shell kódban, ha ettől a program olvashatóbb.
+A fejlesztői környezet AWK nyelvi támogatása és syntax highlightingja miatt
+az érdemi AWK programkódot nem ágyazzuk shell stringekbe. A hosts/WOL
+feldolgozás a `wol.awk`, a hálózati rendszerparancsok kimenetének
+feldolgozása pedig a `network.awk` modulban található.
 
 A fontos cél az, hogy ugyanaz a WOL-specifikus parserlogika ne legyen több
 helyen külön implementálva.
