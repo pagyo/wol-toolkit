@@ -30,19 +30,7 @@ get_ip()
     fi
 
     if [ -z "$ip" ]; then
-        ip=`awk -v name="$name" '
-            /^[ \t]*#/ { next }
-            NF >= 2 {
-                for (i = 2; i <= NF; i++) {
-                    if ($i == "#")
-                        break
-                    if ($i == name) {
-                        print $1
-                        exit
-                    }
-                }
-            }
-        ' "$HOSTS_FILE"`
+        ip=$(awk -v mode=host_ip -v host_name="$name" -f "$AWK_LIB" "$HOSTS_FILE")
     fi
 
     echo "$ip"
