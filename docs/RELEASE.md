@@ -16,10 +16,12 @@ A csomagkészítő automatikusan kezeli:
 - az RC sorszáma (`rc1`, `rc2`, ...);
 - a `RELEASE` értéke, amely az adott csomag készítésének dátuma
   `YYYYMMDD` formátumban;
-- a disztribúciós archívum neve és tartalma.
+- a disztribúciós archívum neve és tartalma;
+- a `RELEASE` változás Git commitját;
+- az elkészült kiadáshoz tartozó helyi Git taget.
 
-A Git tag és a GitHub Release létrehozása külön, tudatos kiadási lépés.
-Egy elkészített próbacsomag önmagában még nem hivatalos kiadás.
+A Git push és a GitHub Release publikálása továbbra is külön, kézi kiadási
+lépés. A builder hálózati műveletet nem végez.
 
 ## 2. Programverzió: MAJOR.MINOR.PATCH
 
@@ -98,9 +100,13 @@ akkor a következő hivatalos RC jelöltje:
 v1.4.0-rc3
 ```
 
-Egy helyben elkészített, de el nem fogadott próbacsomag nem fogyaszt el
-RC-sorszámot. Emiatt a csomag elkészítése és a Git tag létrehozása két
-külön művelet.
+A `build-package.sh` sikeres RC build végén létrehozza a hozzá tartozó
+helyi Git taget. Ettől az RC-sorszám elfogyasztottnak számít: a következő
+RC build már a következő sorszámot választja.
+
+A Git push ettől külön művelet. A helyi tag tehát már a kiadott RC pontos
+forrásállapotát jelöli, de a távoli repositorykba csak a fejlesztő tudatos
+push műveletével kerül ki.
 
 ## 5. RELEASE
 
@@ -113,7 +119,9 @@ YYYYMMDD
 
 A `build-package.sh` ezt automatikusan az aktuális dátumra írja, de csak a
 teljes regressziós tesztkészlet sikeres lefutása után. A VERSION-t ezzel
-szemben nem módosítja.
+szemben nem módosítja. Ha a RELEASE ténylegesen megváltozott, a builder
+külön Git commitban rögzíti. Ha már ugyanaz a dátum szerepel benne, felesleges
+üres commit nem készül.
 
 Ugyanahhoz a VERSION értékhez ezért több csomag is tartozhat:
 
@@ -151,15 +159,21 @@ FINAL: v1.4.0
 
 A csomagkészítő:
 
-1. beolvassa a VERSION értékét;
-2. meghatározza a választott kiadási állapotot (RC vagy final);
-3. RC esetén meghatározza a következő RC-sorszámot;
-4. az aktuális dátumra állítja a RELEASE értékét;
-5. lefuttatja a teljes regressziós tesztkészletet;
-6. csak sikeres tesztek után állítja össze a staging könyvtárat;
-7. beállítja a disztribúció fájljainak jogosultságait;
-8. létrehozza a `dist/` könyvtárban a `tar.gz` archívumot;
-9. eltávolítja az ideiglenes staging könyvtárat.
+1. ellenőrzi, hogy Git repositoryban fut és nincs nem commitolt tracked változás;
+2. beolvassa a VERSION értékét;
+3. meghatározza a választott kiadási állapotot (RC vagy final);
+4. RC esetén meghatározza a következő RC-sorszámot;
+5. meghatározza az aktuális RELEASE dátumot;
+6. lefuttatja a teljes regressziós tesztkészletet;
+7. sikeres tesztek után kiírja a RELEASE értékét és összeállítja a staging könyvtárat;
+8. beállítja a disztribúció fájljainak jogosultságait;
+9. létrehozza a `dist/` könyvtárban a `tar.gz` archívumot;
+10. ha a RELEASE megváltozott, Git commitban rögzíti;
+11. létrehozza az RC-hez vagy final kiadáshoz tartozó helyi Git taget;
+12. eltávolítja az ideiglenes staging könyvtárat.
+
+A builder nem pushol. A helyi commit és tag ellenőrizhető marad, és csak
+ezután kerül kézi push-sal a távoli repositorykba.
 
 A disztribúció futtatási, telepítési és felhasználói fájlokat tartalmaz.
 A fejlesztői könyvtárak, például `.git`, `.idea`, `tests`, `docs` és
@@ -179,7 +193,8 @@ Milyen csomagot szeretnél készíteni?
 
 RC választásakor a script maga állapítja meg és kijelzi a következő
 RC-sorszámot. Mindkét esetben kijelzi a VERSION, RELEASE, a készülő archívum
-nevét és a tervezett Git taget, majd megerősítést kér.
+nevét és a létrehozandó helyi Git taget, majd megerősítést kér. Sikeres build
+után a tag automatikusan létrejön; push nem történik.
 
 Tesztekhez és automatizált futtatáshoz a kérdések kihagyhatók:
 
@@ -222,12 +237,16 @@ VERSION kézzel -> 2.0.0
 2.0.0               új major stabil kiadás
 ```
 
-## 10. Tudatosan külön kezelt műveletek
+## 10. Helyi kiadás és publikálás határa
 
-A csomagkészítő feladata a reprodukálható, tesztelt disztribúciós archívum
-előállítása. A Git tag létrehozása, pusholása és a GitHub Release publikálása
-külön kiadási művelet marad.
+A csomagkészítő feladata egy konzisztens helyi kiadási állapot létrehozása:
+tesztelt archívum, RELEASE commit és az azt azonosító Git tag. Az RC tag azt
+jelenti, hogy az adott build kiadásra került release candidate-ként és
+átadható célrendszeres tesztelésre.
 
-Ez azért fontos, mert egy elkészített RC csomag a valódi célrendszeren még
-megbukhat. Ilyenkor nem akarunk automatikusan hivatalos taget vagy kiadást
-létrehozni.
+A Git push és a GitHub Release publikálása külön marad. Így a builder nem
+végez hálózati műveletet, és nem jöhet létre olyan részleges állapot, hogy a
+két beállított push cél közül csak az egyik kapta meg a kiadást.
+
+Ha egy RC hibásnak bizonyul, a meglévő RC taget nem írjuk át. A hibajavítás
+után új commitból a következő RC készül, például `rc1` után `rc2`.
