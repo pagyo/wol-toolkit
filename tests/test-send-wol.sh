@@ -7,9 +7,9 @@ set -u
 BASE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WOL="$BASE/bin/wol.sh"
 HOSTS="$BASE/tests/fixtures/hosts"
+TMP_ROOT="${TMPDIR:-/tmp}/wol-toolkit-send-test-$"
 HOSTS_NO_MAC="$TMP_ROOT/hosts-no-mac"
 HOSTS_MISMATCH="$TMP_ROOT/hosts-mismatch"
-TMP_ROOT="${TMPDIR:-/tmp}/wol-toolkit-send-test-$$"
 FAKE_BIN="$TMP_ROOT/bin"
 CALLS="$TMP_ROOT/calls"
 
