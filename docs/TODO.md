@@ -6,8 +6,6 @@ gyökérben található `README.md`-be kerül.
 
 ## Következő kiadás előtt
 
-- A `bin/wol.sh` verzióadat-beolvasásának ellenőrzése: ne vezessen be
-  felesleges külső parancsfüggőséget a szűkített PATH-tal futó tesztekbe.
 - Teljes Clean Code audit a refaktorálás után.
 - A teljes regressziós tesztkészlet futtatása Linux Mint alatt, majd lehetőség
   szerint valódi Synology DSM környezetben is.
