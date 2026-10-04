@@ -156,14 +156,16 @@ installed_is_same_or_newer()
     [ "$installed_compare" -gt 0 ] && return 0
     [ "$installed_compare" -lt 0 ] && return 1
 
-    awk -v installed="$WOL_INSTALLED_RELEASE" -v target="$TARGET_RELEASE"         'BEGIN { exit !((installed + 0) >= (target + 0)) }'
+    awk -v installed="$WOL_INSTALLED_RELEASE" -v target="$TARGET_RELEASE" \
+        'BEGIN { exit !((installed + 0) >= (target + 0)) }'
 }
 
 remove_detected_wol()
 {
     case "$WOL_INSTALLED_KIND" in
         current)
-            printf 'WOL Toolkit v%s r%s eltavolitasa...\n'                 "$WOL_INSTALLED_VERSION" "$WOL_INSTALLED_RELEASE"
+            printf 'WOL Toolkit v%s r%s eltavolitasa...\n' \
+                "$WOL_INSTALLED_VERSION" "$WOL_INSTALLED_RELEASE"
             rm -f "$COMMAND_LINK" "$COMPLETION_FILE"
             rm -rf "$APP_DIR"
             ;;
