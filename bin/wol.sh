@@ -34,15 +34,15 @@ get_ip()
     ip_address=""
 
     if have getent; then
-        ip_address=$(getent hosts "$host_name" 2>/dev/null |
+        get_ip_address=$(getent hosts "$get_ip_host_name" 2>/dev/null |
             awk -v mode=getent_ipv4 -f "$NETWORK_AWK")
     fi
 
-    if [ -z "$ip_address" ]; then
-        ip_address=$(awk -v mode=host_ip -v host_name="$host_name" -f "$AWK_LIB" "$HOSTS_FILE")
+    if [ -z "$get_ip_address" ]; then
+        get_ip_address=$(awk -v mode=host_ip -v host_name="$get_ip_host_name" -f "$AWK_LIB" "$HOSTS_FILE")
     fi
 
-    echo "$ip_address"
+    echo "$get_ip_address"
 }
 
 # Az adott host megjegyzeseben megkeresi az elso Ethernet MAC-et.
@@ -58,16 +58,16 @@ get_current_mac()
     mac_address=""
 
     if have ip; then
-        mac_address=$(ip neigh show "$ip_address" 2>/dev/null |
+        current_mac_address=$(ip neigh show "$current_mac_ip_address" 2>/dev/null |
             awk -v mode=neighbor_mac -f "$NETWORK_AWK")
     fi
 
-    if [ -z "$mac_address" ] && have arp; then
-        mac_address=$(arp -n "$ip_address" 2>/dev/null |
+    if [ -z "$current_mac_address" ] && have arp; then
+        current_mac_address=$(arp -n "$current_mac_ip_address" 2>/dev/null |
             awk -v mode=arp_mac -f "$NETWORK_AWK")
     fi
 
-    echo "$mac_address"
+    echo "$current_mac_address"
 }
 
 normalize_mac()
