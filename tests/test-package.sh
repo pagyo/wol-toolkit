@@ -1,5 +1,8 @@
 #!/bin/sh
 # Integration tests for the release package builder.
+#
+# Release tests run in a temporary Git clone so the builder may create
+# RELEASE commits and tags without changing the developer's working tree.
 
 set -u
 
@@ -8,10 +11,7 @@ TEST_VERSION="9999.9999.9999"
 TODAY=$(date '+%Y%m%d')
 PASS=0
 FAIL=0
-ORIGINAL_VERSION=$(IFS= read -r value < "$BASE/VERSION"; printf '%s' "$value")
-ORIGINAL_RELEASE=$(IFS= read -r value < "$BASE/RELEASE"; printf '%s' "$value")
-CREATED_TAGS=""
-CREATED_ARCHIVES=""
+TEST_ROOT=""
 
 ##
 # Records one successful package-builder assertion.
@@ -24,6 +24,7 @@ CREATED_ARCHIVES=""
 #   0.
 #
 pass() { PASS=$((PASS + 1)); printf 'PASS: %s\n' "$1"; }
+
 ##
 # Records one failed package-builder assertion without aborting the suite.
 #
@@ -37,57 +38,44 @@ pass() { PASS=$((PASS + 1)); printf 'PASS: %s\n' "$1"; }
 fail() { FAIL=$((FAIL + 1)); printf 'FAIL: %s\n' "$1" >&2; }
 
 ##
-# Registers a synthetic Git tag for cleanup.
+# Removes the isolated repository used by the package tests.
 #
-# Parameters:
-#   $1  Tag created by this test.
-# Side effects:
-#   Appends to CREATED_TAGS.
+# Globals:
+#   TEST_ROOT  Temporary directory containing the clone.
 # Returns:
-#   0.
-#
-remember_tag()
-{
-    CREATED_TAGS="$CREATED_TAGS $1"
-}
-
-##
-# Registers a generated package archive for cleanup.
-#
-# Parameters:
-#   $1  Archive path.
-# Side effects:
-#   Appends to CREATED_ARCHIVES.
-# Returns:
-#   0.
-#
-remember_archive()
-{
-    CREATED_ARCHIVES="$CREATED_ARCHIVES $1"
-}
-
-##
-# Restores repository metadata and removes every synthetic test artifact.
-#
-# Side effects:
-#   Restores VERSION/RELEASE, deletes synthetic tags and generated archives.
-# Returns:
-#   0; individual cleanup failures are intentionally tolerated.
+#   0; cleanup failures are intentionally tolerated.
 #
 cleanup()
 {
-    printf '%s\n' "$ORIGINAL_VERSION" > "$BASE/VERSION"
-    printf '%s\n' "$ORIGINAL_RELEASE" > "$BASE/RELEASE"
-
-    for cleanup_tag in $CREATED_TAGS; do
-        git -C "$BASE" tag -d "$cleanup_tag" >/dev/null 2>&1 || :
-    done
-
-    for cleanup_archive in $CREATED_ARCHIVES; do
-        rm -f "$cleanup_archive"
-    done
+    [ -z "$TEST_ROOT" ] || rm -rf "$TEST_ROOT"
 }
 trap cleanup EXIT HUP INT TERM
+
+##
+# Creates an isolated Git clone with deterministic test metadata.
+#
+# Globals:
+#   BASE, TEST_ROOT, TEST_VERSION.
+#   TEST_REPO is set to the cloned repository path.
+# Side effects:
+#   Creates a temporary clone and one setup commit.
+# Returns:
+#   0 on success; exits when the test repository cannot be prepared.
+#
+prepare_test_repository()
+{
+    TEST_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/wol-package-test.XXXXXX") || exit 1
+    TEST_REPO="$TEST_ROOT/repo"
+
+    git clone -q "$BASE" "$TEST_REPO" || exit 1
+    git -C "$TEST_REPO" config user.name "WOL Toolkit Tests"
+    git -C "$TEST_REPO" config user.email "wol-toolkit-tests@example.invalid"
+
+    printf '%s\n' "$TEST_VERSION" > "$TEST_REPO/VERSION"
+    printf '%s\n' "19000101" > "$TEST_REPO/RELEASE"
+    git -C "$TEST_REPO" add VERSION RELEASE
+    git -C "$TEST_REPO" commit -q -m "test: prepare synthetic release version"
+}
 
 ##
 # Validates the distributable archive contract.
@@ -145,73 +133,104 @@ git -C "$BASE" rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
     exit 1
 }
 
-# A reserved test-only version isolates synthetic tags from real releases.
-printf '%s\n' "$TEST_VERSION" > "$BASE/VERSION"
+prepare_test_repository
 
-# No RC tags yet: the first candidate must be rc1.
+# A dirty tracked work tree must never be turned into a release commit.
+printf '\n# package-test dirty marker\n' >> "$TEST_REPO/README.md"
+if WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc >/dev/null 2>&1; then
+    fail "dirty tracked working tree is rejected"
+else
+    pass "dirty tracked working tree is rejected"
+fi
+git -C "$TEST_REPO" checkout -- README.md
+
+# No RC tags yet: rc1 is built, RELEASE is committed, and the local tag is created.
 RC1_PACKAGE="wol-toolkit-$TEST_VERSION-rc1-r$TODAY"
-RC1_ARCHIVE="$BASE/dist/$RC1_PACKAGE.tar.gz"
-remember_archive "$RC1_ARCHIVE"
-rm -f "$RC1_ARCHIVE"
-WOL_SKIP_PACKAGE_TEST=1 sh "$BASE/scripts/build-package.sh" --rc >/dev/null
+RC1_ARCHIVE="$TEST_REPO/dist/$RC1_PACKAGE.tar.gz"
+BEFORE_RC1=$(git -C "$TEST_REPO" rev-parse HEAD)
+WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc >/dev/null
 assert_archive_contents "$RC1_PACKAGE" "$RC1_ARCHIVE"
 
-CURRENT_RELEASE=$(IFS= read -r value < "$BASE/RELEASE"; printf '%s' "$value")
+CURRENT_RELEASE=$(IFS= read -r value < "$TEST_REPO/RELEASE"; printf '%s' "$value")
 [ "$CURRENT_RELEASE" = "$TODAY" ] &&
     pass "RELEASE updated to build date" ||
     fail "RELEASE updated to build date"
 
-# An accepted rc1 tag makes the next candidate rc2.
-RC1_TAG="v$TEST_VERSION-rc1"
-git -C "$BASE" tag "$RC1_TAG"
-remember_tag "$RC1_TAG"
+AFTER_RC1=$(git -C "$TEST_REPO" rev-parse HEAD)
+[ "$AFTER_RC1" != "$BEFORE_RC1" ] &&
+    pass "changed RELEASE creates a Git commit" ||
+    fail "changed RELEASE creates a Git commit"
 
+git -C "$TEST_REPO" diff --quiet &&
+git -C "$TEST_REPO" diff --cached --quiet &&
+    pass "release commit leaves tracked work tree clean" ||
+    fail "release commit leaves tracked work tree clean"
+
+RC1_TAG="v$TEST_VERSION-rc1"
+[ "$(git -C "$TEST_REPO" rev-parse "$RC1_TAG^{}" 2>/dev/null)" = "$AFTER_RC1" ] &&
+    pass "RC build creates local rc1 tag on release commit" ||
+    fail "RC build creates local rc1 tag on release commit"
+
+# With rc1 tagged, the next build is rc2. Same-day RELEASE needs no empty commit.
 RC2_PACKAGE="wol-toolkit-$TEST_VERSION-rc2-r$TODAY"
-RC2_ARCHIVE="$BASE/dist/$RC2_PACKAGE.tar.gz"
-remember_archive "$RC2_ARCHIVE"
-rm -f "$RC2_ARCHIVE"
-WOL_SKIP_PACKAGE_TEST=1 sh "$BASE/scripts/build-package.sh" --rc >/dev/null
+RC2_ARCHIVE="$TEST_REPO/dist/$RC2_PACKAGE.tar.gz"
+BEFORE_RC2=$(git -C "$TEST_REPO" rev-parse HEAD)
+WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc >/dev/null
 [ -f "$RC2_ARCHIVE" ] &&
     pass "RC tag increments rc1 to rc2" ||
     fail "RC tag increments rc1 to rc2"
 
-# Final package has no rc/final marker in its filename.
+AFTER_RC2=$(git -C "$TEST_REPO" rev-parse HEAD)
+[ "$AFTER_RC2" = "$BEFORE_RC2" ] &&
+    pass "unchanged RELEASE does not create empty commit" ||
+    fail "unchanged RELEASE does not create empty commit"
+
+RC2_TAG="v$TEST_VERSION-rc2"
+[ "$(git -C "$TEST_REPO" rev-parse "$RC2_TAG^{}" 2>/dev/null)" = "$AFTER_RC2" ] &&
+    pass "RC build creates local rc2 tag" ||
+    fail "RC build creates local rc2 tag"
+
+# Final package has no channel marker and creates the final local tag.
 FINAL_PACKAGE="wol-toolkit-$TEST_VERSION-r$TODAY"
-FINAL_ARCHIVE="$BASE/dist/$FINAL_PACKAGE.tar.gz"
-remember_archive "$FINAL_ARCHIVE"
-rm -f "$FINAL_ARCHIVE"
-WOL_SKIP_PACKAGE_TEST=1 sh "$BASE/scripts/build-package.sh" --final >/dev/null
+FINAL_ARCHIVE="$TEST_REPO/dist/$FINAL_PACKAGE.tar.gz"
+WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --final >/dev/null
 [ -f "$FINAL_ARCHIVE" ] &&
     pass "final package created without channel marker" ||
     fail "final package created without channel marker"
 
-# Once the final tag exists, neither another RC nor another final build is valid.
 FINAL_TAG="v$TEST_VERSION"
-git -C "$BASE" tag "$FINAL_TAG"
-remember_tag "$FINAL_TAG"
+[ "$(git -C "$TEST_REPO" rev-parse "$FINAL_TAG^{}" 2>/dev/null)" = "$(git -C "$TEST_REPO" rev-parse HEAD)" ] &&
+    pass "final build creates local final tag" ||
+    fail "final build creates local final tag"
 
-if WOL_SKIP_PACKAGE_TEST=1 sh "$BASE/scripts/build-package.sh" --rc >/dev/null 2>&1; then
+# Once the final tag exists, neither another RC nor another final build is valid.
+if WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc >/dev/null 2>&1; then
     fail "final Git tag blocks later RC builds"
 else
     pass "final Git tag blocks later RC builds"
 fi
 
-if WOL_SKIP_PACKAGE_TEST=1 sh "$BASE/scripts/build-package.sh" --final >/dev/null 2>&1; then
+if WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --final >/dev/null 2>&1; then
     fail "final Git tag blocks duplicate final builds"
 else
     pass "final Git tag blocks duplicate final builds"
 fi
 
-# VERSION must use the new MAJOR.MINOR.PATCH form.
-printf '%s\n' "1.4" > "$BASE/VERSION"
-if WOL_SKIP_PACKAGE_TEST=1 sh "$BASE/scripts/build-package.sh" --rc >/dev/null 2>&1; then
+# VERSION must use the new MAJOR.MINOR.PATCH form. Commit each invalid value so
+# the VERSION validator, rather than the clean-tree guard, is what rejects it.
+printf '%s\n' "1.4" > "$TEST_REPO/VERSION"
+git -C "$TEST_REPO" add VERSION
+git -C "$TEST_REPO" commit -q -m "test: invalid two-component version"
+if WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc >/dev/null 2>&1; then
     fail "invalid two-component VERSION is rejected"
 else
     pass "invalid two-component VERSION is rejected"
 fi
 
-printf '%s\n' "1.4.x" > "$BASE/VERSION"
-if WOL_SKIP_PACKAGE_TEST=1 sh "$BASE/scripts/build-package.sh" --rc >/dev/null 2>&1; then
+printf '%s\n' "1.4.x" > "$TEST_REPO/VERSION"
+git -C "$TEST_REPO" add VERSION
+git -C "$TEST_REPO" commit -q -m "test: invalid non-numeric version"
+if WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc >/dev/null 2>&1; then
     fail "non-numeric VERSION is rejected"
 else
     pass "non-numeric VERSION is rejected"
