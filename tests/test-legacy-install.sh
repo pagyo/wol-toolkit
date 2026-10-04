@@ -10,11 +10,15 @@ SYSCONFDIR="$TMP_ROOT/etc"
 PASS=0
 FAIL=0
 
+# Removes the temporary legacy installation tree used by this suite.
 cleanup() { rm -rf "$TMP_ROOT"; }
 trap cleanup EXIT HUP INT TERM
+# Records one successful legacy-install assertion. Parameter $1 is its name.
 pass() { PASS=$((PASS + 1)); printf 'PASS: %s\n' "$1"; }
+# Records one failed legacy-install assertion. Parameter $1 is its name.
 fail() { FAIL=$((FAIL + 1)); printf 'FAIL: %s\n' "$1" >&2; }
 
+# Creates an exact historical installation fixture for legacy version $1.
 prepare_legacy()
 {
     legacy_version="$1"
