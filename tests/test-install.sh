@@ -74,6 +74,19 @@ case "$completion" in
     *) fail "install: symlinked command finds AWK modules" ;;
 esac
 
+same_output=$(WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh")
+case "$same_output" in
+    *"Azonos vagy ujabb WOL Toolkit van telepitve. Nincs teendo."*) pass "install: same release is a no-op" ;;
+    *) fail "install: same release is a no-op" ;;
+esac
+
+printf '%s\n' "20261003" > "$PREFIX/share/wol-toolkit/RELEASE"
+upgrade_output=$(WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh")
+case "$upgrade_output" in
+    *"WOL Toolkit v1.3 r20261003 eltavolitasa..."*) pass "install: older release is removed before upgrade" ;;
+    *) fail "install: older release is removed before upgrade" ;;
+esac
+
 WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/uninstall.sh" >/dev/null
 
 expect_absent "uninstall: command removed" "$PREFIX/bin/wol"
