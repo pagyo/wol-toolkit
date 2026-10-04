@@ -99,8 +99,9 @@ remote_tag_oid()
 {
     remote_url="$1"
     remote_tag="$2"
-    git -C "$BASE" ls-remote --tags "$remote_url" "refs/tags/$remote_tag" |
-        awk 'NR == 1 { print $1 }'
+    remote_output=$(git -C "$BASE" ls-remote --tags "$remote_url" "refs/tags/$remote_tag") ||
+        return 1
+    printf '%s\n' "$remote_output" | awk 'NR == 1 { print $1 }'
 }
 
 remote_check_failed()
