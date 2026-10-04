@@ -12,6 +12,11 @@ HOSTS_NO_WOL="$BASE/tests/fixtures/hosts-no-wol"
 VERSION_FILE="$BASE/VERSION"
 RELEASE_FILE="$BASE/RELEASE"
 
+PROGRAM_VERSION=$(IFS= read -r value < "$VERSION_FILE"; printf '%s' "$value")
+PROGRAM_RELEASE=$(IFS= read -r value < "$RELEASE_FILE"; printf '%s' "$value")
+PROGRAM_VERSION_STRING="v$PROGRAM_VERSION r$PROGRAM_RELEASE"
+PROGRAM_BANNER="WOL Toolkit $PROGRAM_VERSION_STRING - pagyo & ChatGPT"
+
 PASS=0
 FAIL=0
 
@@ -85,7 +90,7 @@ expect_not_contains()
 version_output=$("$WOL" --version)
 status=$?
 expect_eq "--version exit status" "0" "$status"
-expect_eq "--version machine-readable output" "v1.3 r20261004" "$version_output"
+expect_eq "--version machine-readable output" "$PROGRAM_VERSION_STRING" "$version_output"
 
 # --complete is the safest public parser interface: it does not resolve hosts
 # and never sends a magic packet.
@@ -114,7 +119,7 @@ expect_not_contains "commented-out host is excluded" "$completion" "commented-ou
 listing=$(HOSTS_FILE="$HOSTS" "$WOL")
 status=$?
 expect_eq "host listing exit status" "0" "$status"
-expect_contains "normal run shows banner" "$listing" "WOL Toolkit v1.3 r20261004 - pagyo & ChatGPT"
+expect_contains "normal run shows banner" "$listing" "$PROGRAM_BANNER"
 expect_contains "plain Ethernet MAC" "$listing" "AA:BB:CC:DD:EE:01"
 expect_contains "MAC after Wi-Fi MAC" "$listing" "BB:CC:DD:EE:FF:03"
 expect_contains "mixed-case WiFi marker" "$listing" "CC:DD:EE:FF:00:07"
@@ -128,7 +133,7 @@ no_wol_output=$(HOSTS_FILE="$HOSTS_NO_WOL" "$WOL")
 status=$?
 expect_eq "no WOL entries exit status" "0" "$status"
 expected_no_wol_output=$(cat <<EOF
-WOL Toolkit v1.3 r20261004 - pagyo & ChatGPT
+$PROGRAM_BANNER
 
 Nincs WOL-ra konfiguralt gep az alabbi fajlban: $HOSTS_NO_WOL
 EOF
