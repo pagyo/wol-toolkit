@@ -16,6 +16,20 @@ done
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)
 AWK_LIB="${WOL_AWK_LIB:-$SCRIPT_DIR/../lib/wol.awk}"
 NETWORK_AWK="${WOL_NETWORK_AWK:-$SCRIPT_DIR/../lib/network.awk}"
+VERSION_FILE="${WOL_VERSION_FILE:-$SCRIPT_DIR/../VERSION}"
+RELEASE_FILE="${WOL_RELEASE_FILE:-$SCRIPT_DIR/../RELEASE}"
+
+get_version_string()
+{
+    version_number=$(cat "$VERSION_FILE") || die "nem olvashato a VERSION fajl: $VERSION_FILE"
+    release_number=$(cat "$RELEASE_FILE") || die "nem olvashato a RELEASE fajl: $RELEASE_FILE"
+    printf 'v%s r%s\n' "$version_number" "$release_number"
+}
+
+print_banner()
+{
+    printf 'WOL Toolkit %s - pagyo & ChatGPT\n' "$(get_version_string)"
+}
 
 die()
 {
@@ -275,10 +289,22 @@ main()
         return 0
     fi
 
+    if [ "$1" = "--version" ] 2>/dev/null; then
+        [ $# -eq 1 ] || {
+            print_usage
+            return 1
+        }
+        get_version_string
+        return 0
+    fi
+
     if [ "$1" = "--debug" ] 2>/dev/null; then
         DEBUG=1
         shift
     fi
+
+    print_banner
+    echo
 
     if [ $# -eq 0 ]; then
         if [ "$DEBUG" = 1 ]; then
