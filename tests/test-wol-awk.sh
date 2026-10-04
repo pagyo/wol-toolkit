@@ -49,6 +49,7 @@ Reads WOL host information from a hosts file.
 Modes: host_ip, saved_mac, list, complete
 
 Usage:
+  wol.awk -v mode=host_ip -v host_name=HOST HOSTS_FILE
   wol.awk -v mode=saved_mac -v host_name=HOST HOSTS_FILE
   wol.awk -v mode=list HOSTS_FILE
   wol.awk -v mode=complete HOSTS_FILE
@@ -65,6 +66,11 @@ if [ ! -f "$AWK_LIB" ]; then
     exit 1
 fi
 
+host_ip()
+{
+    awk -v mode=host_ip -v host_name="$1" -f "$AWK_LIB" "$HOSTS"
+}
+
 saved_mac()
 {
     awk -v mode=saved_mac -v host_name="$1" -f "$AWK_LIB" "$HOSTS"
@@ -79,6 +85,8 @@ list_hosts()
 {
     awk -v mode=list -f "$AWK_LIB" "$HOSTS"
 }
+
+expect_eq "host_ip: alias resolves" "192.0.2.12" "$(host_ip aliasnas)"
 
 expect_eq "saved_mac: plain Ethernet"     "AA:BB:CC:DD:EE:01"     "$(saved_mac desktop)"
 
