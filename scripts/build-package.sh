@@ -22,7 +22,7 @@ read_version()
 {
     IFS= read -r build_version < "$BASE/VERSION" || build_version=""
     [ -n "$build_version" ] || {
-        echo "HIBA: ures VERSION." >&2
+        echo "HIBA: üres VERSION." >&2
         exit 1
     }
 
@@ -49,12 +49,12 @@ read_version()
 ensure_git_repository()
 {
     command -v git >/dev/null 2>&1 || {
-        echo "HIBA: a kiadas elkeszitesehez git szukseges." >&2
+        echo "HIBA: a kiadás elkészítéséhez git szükséges." >&2
         exit 1
     }
 
     git -C "$BASE" rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
-        echo "HIBA: a csomagot Git repositorybol kell kesziteni." >&2
+        echo "HIBA: a csomagot Git repositoryból kell készíteni." >&2
         exit 1
     }
 }
@@ -78,8 +78,8 @@ ensure_clean_tracked_worktree()
     git -C "$BASE" diff --cached --quiet -- &&
         return 0
 
-    echo "HIBA: a release buildhez nem lehet nem commitolt tracked valtozas." >&2
-    echo "Commitold vagy vond vissza a modositasokat, majd inditsd ujra." >&2
+    echo "HIBA: a release buildhez nem lehet nem commitolt tracked változás." >&2
+    echo "Commitold vagy vond vissza a módosításokat, majd indítsd újra." >&2
     exit 1
 }
 
@@ -143,25 +143,25 @@ choose_mode()
             --rc) MODE="rc" ;;
             --final) MODE="final" ;;
             *)
-                echo "HIBA: ismeretlen parameter: $MODE" >&2
-                echo "Hasznalat: scripts/build-package.sh [--rc|--final]" >&2
+                echo "HIBA: ismeretlen paraméter: $MODE" >&2
+                echo "Használat: scripts/build-package.sh [--rc|--final]" >&2
                 exit 1
                 ;;
         esac
         return
     fi
 
-    printf '%s\n' 'Milyen csomagot szeretnel kesziteni?'
+    printf '%s\n' 'Milyen csomagot szeretnél készíteni?'
     printf '%s\n' '  1) Release candidate (RC)'
-    printf '%s\n' '  2) Vegleges kiadas'
-    printf 'Valasztas [1-2]: '
+    printf '%s\n' '  2) Végleges kiadás'
+    printf 'Választás [1-2]: '
     IFS= read -r build_choice
 
     case "$build_choice" in
         1) MODE="rc" ;;
         2) MODE="final" ;;
         *)
-            echo "HIBA: ervenytelen valasztas." >&2
+            echo "HIBA: érvénytelen választás." >&2
             exit 1
             ;;
     esac
@@ -182,7 +182,7 @@ prepare_package_identity()
 
     ensure_git_repository
     if tag_exists "v$VERSION"; then
-        echo "HIBA: a v$VERSION vegleges Git tag mar letezik; ehhez a verziohoz nem keszulhet uj kiadas." >&2
+        echo "HIBA: a v$VERSION végleges Git tag már létezik; ehhez a verzióhoz nem készülhet új kiadás." >&2
         exit 1
     fi
 
@@ -213,19 +213,19 @@ prepare_package_identity()
 confirm_build()
 {
     printf '\nVERSION : %s\n' "$VERSION"
-    printf 'Tipus   : %s\n' "$CHANNEL"
+    printf 'Típus   : %s\n' "$CHANNEL"
     printf 'RELEASE : %s\n' "$RELEASE"
     printf 'Csomag  : %s.tar.gz\n' "$PACKAGE_NAME"
-    printf 'Git tag : %s (helyben automatikusan letrejon)\n' "$PLANNED_TAG"
+    printf 'Git tag : %s (helyben automatikusan létrejön)\n' "$PLANNED_TAG"
 
     [ -n "${1:-}" ] && return
 
-    printf '\nElkeszitsem a csomagot? [i/N]: '
+    printf '\nElkészítsem a csomagot? [i/N]: '
     IFS= read -r build_confirm
     case "$build_confirm" in
         i|I|igen|IGEN|Igen) ;;
         *)
-            echo "Megszakitva."
+            echo "Megszakítva."
             exit 0
             ;;
     esac
@@ -258,7 +258,7 @@ cleanup()
 }
 trap cleanup EXIT HUP INT TERM
 
-printf '\nTesztkeszlet futtatasa...\n'
+printf '\nTesztkészlet futtatása...\n'
 WOL_SKIP_PACKAGE_TEST=1 sh "$BASE/tests/run-tests.sh"
 
 # The regression suite must restore every tracked fixture it changes.
@@ -307,9 +307,12 @@ rm -f "$ARCHIVE"
 #
 record_local_release()
 {
+    RELEASE_COMMITTED="no"
+
     if ! git -C "$BASE" diff --quiet -- RELEASE; then
         git -C "$BASE" add -- RELEASE
         git -C "$BASE" commit -m "release: $PLANNED_TAG"
+        RELEASE_COMMITTED="yes"
     fi
 
     git -C "$BASE" tag "$PLANNED_TAG"
@@ -317,7 +320,14 @@ record_local_release()
 
 record_local_release
 
-printf '\nCsomag elkeszult:\n%s\n' "$ARCHIVE"
-printf 'Helyi Git tag letrehozva: %s\n' "$PLANNED_TAG"
-printf 'Git push nem tortent; a commit es a tag publikalsa kezi lepes.\n'
-printf 'Tartalom ellenorzese: tar -tzf "%s"\n' "$ARCHIVE"
+printf '\nCsomag elkészült:\n%s\n\n' "$ARCHIVE"
+if [ "$RELEASE_COMMITTED" = "yes" ]; then
+    printf 'A RELEASE módosult, és commitba került.\n'
+else
+    printf 'A RELEASE nem változott, ezért új RELEASE commit nem készült.\n'
+fi
+printf 'Git tag készült: %s\n\n' "$PLANNED_TAG"
+printf 'Git push nem történt.\n'
+printf 'A push-t szándékosan kézzel kell kiadni, hogy hiba esetén a release még ne kerüljön fel a távoli repositorykba.\n\n'
+printf 'A csomag tartalma ezzel a paranccsal ellenőrizhető:\n'
+printf 'tar -tzf "%s"\n' "$ARCHIVE"
