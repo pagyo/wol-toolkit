@@ -165,7 +165,13 @@ EOF
 
     printf 'HIBA: a %s release tag publikálási állapota nem konzisztens.\n' "$inspect_tag" >&2
     if [ "$inspect_divergent" = "yes" ]; then
-        printf 'Ellenőrizd a tag célját minden távoli repositoryban.\n' >&2
+        printf 'Ellenőrzés minden távoli repositoryban:\n' >&2
+        while IFS= read -r inspect_url; do
+            [ -n "$inspect_url" ] || continue
+            printf '  git ls-remote --tags "%s" "refs/tags/%s"\n' "$inspect_url" "$inspect_tag" >&2
+        done <<EOF
+$inspect_urls
+EOF
     else
         printf 'A tag csak a push repositoryk egy részében található meg.\n' >&2
         printf 'Javítás a hiányzó repositorykhoz:\n' >&2
