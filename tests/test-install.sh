@@ -93,5 +93,19 @@ expect_absent "uninstall: command removed" "$PREFIX/bin/wol"
 expect_absent "uninstall: application directory removed" "$PREFIX/share/wol-toolkit"
 expect_absent "uninstall: completion removed" "$SYSCONFDIR/bash_completion.d/wol"
 
+mkdir -p "$PREFIX/bin"
+printf '%s\n' "not-wol-toolkit" > "$PREFIX/bin/wol"
+if WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh" >/dev/null 2>&1; then
+    fail "install: unknown wol blocks installation"
+else
+    pass "install: unknown wol blocks installation"
+fi
+if [ "$(cat "$PREFIX/bin/wol")" = "not-wol-toolkit" ]; then
+    pass "install: unknown wol remains untouched"
+else
+    fail "install: unknown wol remains untouched"
+fi
+rm -f "$PREFIX/bin/wol"
+
 printf '\nResult: %s passed, %s failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
