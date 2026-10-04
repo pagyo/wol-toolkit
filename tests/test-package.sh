@@ -13,19 +13,67 @@ ORIGINAL_RELEASE=$(IFS= read -r value < "$BASE/RELEASE"; printf '%s' "$value")
 CREATED_TAGS=""
 CREATED_ARCHIVES=""
 
+##
+# Records one successful package-builder assertion.
+#
+# Parameters:
+#   $1  Assertion name.
+# Side effects:
+#   Increments PASS and prints the result.
+# Returns:
+#   0.
+#
 pass() { PASS=$((PASS + 1)); printf 'PASS: %s\n' "$1"; }
+##
+# Records one failed package-builder assertion without aborting the suite.
+#
+# Parameters:
+#   $1  Assertion name.
+# Side effects:
+#   Increments FAIL and writes the result to stderr.
+# Returns:
+#   0.
+#
 fail() { FAIL=$((FAIL + 1)); printf 'FAIL: %s\n' "$1" >&2; }
 
+##
+# Registers a synthetic Git tag for cleanup.
+#
+# Parameters:
+#   $1  Tag created by this test.
+# Side effects:
+#   Appends to CREATED_TAGS.
+# Returns:
+#   0.
+#
 remember_tag()
 {
     CREATED_TAGS="$CREATED_TAGS $1"
 }
 
+##
+# Registers a generated package archive for cleanup.
+#
+# Parameters:
+#   $1  Archive path.
+# Side effects:
+#   Appends to CREATED_ARCHIVES.
+# Returns:
+#   0.
+#
 remember_archive()
 {
     CREATED_ARCHIVES="$CREATED_ARCHIVES $1"
 }
 
+##
+# Restores repository metadata and removes every synthetic test artifact.
+#
+# Side effects:
+#   Restores VERSION/RELEASE, deletes synthetic tags and generated archives.
+# Returns:
+#   0; individual cleanup failures are intentionally tolerated.
+#
 cleanup()
 {
     printf '%s\n' "$ORIGINAL_VERSION" > "$BASE/VERSION"
@@ -41,6 +89,17 @@ cleanup()
 }
 trap cleanup EXIT HUP INT TERM
 
+##
+# Validates the distributable archive contract.
+#
+# Parameters:
+#   $1  Expected top-level package directory name.
+#   $2  Archive path.
+# Side effects:
+#   Updates PASS/FAIL for required files and forbidden development directories.
+# Returns:
+#   0; assertion failures are accumulated.
+#
 assert_archive_contents()
 {
     package_name="$1"
