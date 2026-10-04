@@ -107,5 +107,22 @@ else
 fi
 rm -f "$PREFIX/bin/wol"
 
+mkdir -p "$PREFIX/share/wol-toolkit" "$PREFIX/bin"
+printf '%s\n' "9.0" > "$PREFIX/share/wol-toolkit/VERSION"
+printf '%s\n' "20990101" > "$PREFIX/share/wol-toolkit/RELEASE"
+printf '%s\n' "keep-newer-installation" > "$PREFIX/bin/wol"
+newer_output=$(WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh")
+case "$newer_output" in
+    *"Azonos vagy ujabb WOL Toolkit van telepitve. Nincs teendo."*) pass "install: newer version is a no-op" ;;
+    *) fail "install: newer version is a no-op" ;;
+esac
+if [ "$(cat "$PREFIX/bin/wol")" = "keep-newer-installation" ]; then
+    pass "install: newer installation remains untouched"
+else
+    fail "install: newer installation remains untouched"
+fi
+rm -rf "$PREFIX/share/wol-toolkit"
+rm -f "$PREFIX/bin/wol"
+
 printf '\nResult: %s passed, %s failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
