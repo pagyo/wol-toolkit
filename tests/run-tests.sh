@@ -7,6 +7,9 @@ BASE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PASS=0
 FAIL=0
 
+START_TIME=$(date '+%Y-%m-%d %H:%M:%S %z')
+printf 'WOL Toolkit test run: %s\n' "$START_TIME"
+
 run_test()
 {
     test_name="$1"
