@@ -6,7 +6,7 @@
 # Input is read from standard input. Select the parser with -v mode=....
 
 ##
-# Returns the first IPv4 address from getent hosts output.
+# Prints the first IPv4 address from getent hosts output and stops processing.
 #
 function print_getent_ipv4()
 {
@@ -17,7 +17,7 @@ function print_getent_ipv4()
 }
 
 ##
-# Returns the MAC address following the lladdr field in ip neigh output.
+# Prints the MAC address following the lladdr field in ip neigh output and stops processing.
 #
 function print_neighbor_mac(    field_index)
 {
@@ -30,7 +30,7 @@ function print_neighbor_mac(    field_index)
 }
 
 ##
-# Returns the first MAC address found in arp output.
+# Prints the first MAC address found in arp output and stops processing.
 #
 function print_arp_mac(    field_index)
 {
@@ -43,7 +43,7 @@ function print_arp_mac(    field_index)
 }
 
 ##
-# Returns the interface following the dev field in ip route output.
+# Prints the interface following the dev field in ip route output and stops processing.
 #
 function print_route_interface(    field_index)
 {
@@ -56,7 +56,7 @@ function print_route_interface(    field_index)
 }
 
 ##
-# Returns the broadcast address following the brd field in ip addr output.
+# Prints the broadcast address following the brd field in ip addr output and stops processing.
 #
 function print_broadcast_address(    field_index)
 {
