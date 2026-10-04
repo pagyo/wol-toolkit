@@ -86,27 +86,27 @@ készül.
 
 A cél az, hogy az RC sorszámot ne kelljen kézzel nyilvántartani.
 
-A következő RC számának tartós forrása a hivatalosan létrehozott Git tag.
-Például ha a repositoryban már létezik:
+A következő RC számának tartós forrása a távoli push repositorykban már
+publikált Git tag. A builder az `origin` összes beállított push URL-jét
+ellenőrzi. Ha mindegyik távoli repositoryban megtalálható például:
 
 ```text
 v1.4.0-rc1
 v1.4.0-rc2
 ```
 
-akkor a következő hivatalos RC jelöltje:
+akkor a következő RC `v1.4.0-rc3`.
 
-```text
-v1.4.0-rc3
-```
+A csak helyben létező RC tag még nem számít publikált RC-nek, ezért nem
+fogyaszt RC-sorszámot. Ha például a helyi `v1.4.0-rc1` még egyik távoli
+repositoryban sincs jelen, egy új build ugyanazt az `rc1` sorszámot
+használja, és a sikeres build végén lecseréli a korábbi helyi taget.
 
-A `build-package.sh` sikeres RC build végén létrehozza a hozzá tartozó
-helyi Git taget. Ettől az RC-sorszám elfogyasztottnak számít: a következő
-RC build már a következő sorszámot választja.
-
-A Git push ettől külön művelet. A helyi tag tehát már a kiadott RC pontos
-forrásállapotát jelöli, de a távoli repositorykba csak a fejlesztő tudatos
-push műveletével kerül ki.
+A távoli repositoryk release-tag állapotának egyeznie kell. Ha egy tag csak
+a push célok egy részén található meg, vagy valamelyik repository nem
+ellenőrizhető, a builder biztonsági okból leáll. A hibaüzenet kiírja a
+helyreállításhoz szükséges kézi `git push` vagy `git ls-remote` parancsot.
+A builder ezeket a hálózati módosításokat maga nem hajtja végre.
 
 ## 5. RELEASE
 
@@ -162,15 +162,17 @@ A csomagkészítő:
 1. ellenőrzi, hogy Git repositoryban fut és nincs nem commitolt tracked változás;
 2. beolvassa a VERSION értékét;
 3. meghatározza a választott kiadási állapotot (RC vagy final);
-4. RC esetén meghatározza a következő RC-sorszámot;
-5. meghatározza az aktuális RELEASE dátumot;
-6. lefuttatja a teljes regressziós tesztkészletet;
-7. sikeres tesztek után kiírja a RELEASE értékét és összeállítja a staging könyvtárat;
-8. beállítja a disztribúció fájljainak jogosultságait;
-9. létrehozza a `dist/` könyvtárban a `tar.gz` archívumot;
-10. ha a RELEASE megváltozott, Git commitban rögzíti;
-11. létrehozza az RC-hez vagy final kiadáshoz tartozó helyi Git taget;
-12. eltávolítja az ideiglenes staging könyvtárat.
+4. ellenőrzi az összes `origin` push repository release-tag állapotát;
+5. RC esetén a minden távoli repositoryban publikált tagekből meghatározza a következő RC-sorszámot;
+6. meghatározza az aktuális RELEASE dátumot;
+7. lefuttatja a teljes regressziós tesztkészletet;
+8. sikeres tesztek után kiírja a RELEASE értékét és összeállítja a staging könyvtárat;
+9. beállítja a disztribúció fájljainak jogosultságait;
+10. létrehozza a `dist/` könyvtárban a `tar.gz` archívumot;
+11. ha a RELEASE megváltozott, Git commitban rögzíti;
+12. szükség esetén lecseréli a még nem publikált helyi release taget;
+13. létrehozza az RC-hez vagy final kiadáshoz tartozó helyi Git taget;
+14. eltávolítja az ideiglenes staging könyvtárat.
 
 A builder nem pushol. A futás végén egyértelműen jelzi, hogy a RELEASE
 módosult-e és készült-e hozzá commit, valamint kiírja a létrehozott Git taget.
@@ -252,5 +254,9 @@ A Git push és a GitHub Release publikálása külön marad. Így a builder nem
 végez hálózati műveletet, és nem jöhet létre olyan részleges állapot, hogy a
 két beállított push cél közül csak az egyik kapta meg a kiadást.
 
-Ha egy RC hibásnak bizonyul, a meglévő RC taget nem írjuk át. A hibajavítás
-után új commitból a következő RC készül, például `rc1` után `rc2`.
+Ha egy RC még egyik távoli push repositoryba sem került fel, helyi
+próbakiadásnak számít: javítás után ugyanazzal az RC-számmal újraépíthető,
+és a helyi tag lecserélhető. Ha a tag már minden távoli push repositoryban
+megtalálható, publikált RC-nek számít, ezért nem írjuk át; a következő build
+a következő RC-számot használja. Részleges publikálás esetén a builder
+leáll, és konkrét javító push-parancsot ad.
