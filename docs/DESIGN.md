@@ -1,0 +1,193 @@
+# WOL Toolkit – Design
+
+Ez a dokumentum a WOL Toolkit fejlesztési és architekturális döntéseit rögzíti.
+A felhasználói dokumentáció továbbra is a `docs/README.txt` fájlban található.
+
+A dokumentum célja nemcsak annak leírása, hogy hogyan épül fel a program,
+hanem annak megőrzése is, hogy az egyes megoldásokat miért választottuk.
+
+## 1. Alapelvek
+
+A fejlesztés során az alábbi elveket tartjuk szem előtt:
+
+- a kód maradjon egyszerű és könnyen olvasható;
+- egy felelősség lehetőség szerint egy helyen legyen megvalósítva;
+- kerüljük ugyanazon domainlogika több helyen történő implementálását;
+- a refaktorálás ne változtassa meg indokolatlanul a program külső viselkedését;
+- a POSIX `/bin/sh` kompatibilitást megőrizzük;
+- a régi Synology DSM rendszerekkel való kompatibilitást nem áldozzuk fel
+  pusztán modernebb shell-megoldások kedvéért;
+- a felhasználói felület és a belső implementáció neve különválhat.
+
+A Clean Code elveket iránymutatásként használjuk, nem merev szabályrendszerként.
+A cél a program érthetőségének, karbantarthatóságának és tesztelhetőségének
+javítása.
+
+## 2. Forrásfájlok elnevezése
+
+A shell forrásfájlok `.sh` kiterjesztést kapnak.
+
+A főprogram forrásfájljának tervezett neve:
+
+```text
+bin/wol.sh
+```
+
+A felhasználói parancs neve ettől függetlenül továbbra is:
+
+```text
+wol
+```
+
+A felhasználónak nem szükséges tudnia, hogy a program shell scriptként van
+megvalósítva.
+
+## 3. Tervezett repository-struktúra
+
+```text
+wol-toolkit/
+├── bin/
+│   └── wol.sh
+├── lib/
+│   └── wol.awk
+├── bash_completion/
+│   └── wol
+├── tests/
+│   └── ...
+├── docs/
+│   ├── README.txt
+│   └── DESIGN.md
+├── install.sh
+├── uninstall.sh
+└── VERSION
+```
+
+A repository és a telepített alkalmazás belső könyvtárszerkezetét lehetőség
+szerint azonosan tartjuk.
+
+## 4. Tervezett telepítési struktúra
+
+Az alkalmazáshoz tartozó fájlok közös könyvtárba kerülnek:
+
+```text
+/usr/local/share/wol-toolkit/
+├── bin/
+│   └── wol.sh
+├── lib/
+│   └── wol.awk
+└── VERSION
+```
+
+A felhasználói parancs:
+
+```text
+/usr/local/bin/wol
+```
+
+szimbolikus linkként mutat a tényleges főprogramra:
+
+```text
+/usr/local/bin/wol
+    -> ../share/wol-toolkit/bin/wol.sh
+```
+
+A Bash completion továbbra is a rendszer erre szolgáló helyére kerül:
+
+```text
+/etc/bash_completion.d/wol
+```
+
+Ennek a felépítésnek az a célja, hogy a `/usr/local/bin` csak a felhasználó
+által közvetlenül indítható parancsot tartalmazza, miközben a WOL Toolkit
+összetartozó fájljai egy helyen maradnak.
+
+## 5. AWK-kód szervezése
+
+A jelenlegi főprogram több beágyazott AWK-programot tartalmaz.
+
+A refaktorálás során a WOL Toolkit domainlogikájához tartozó AWK-kódot külön
+fájlba szervezzük:
+
+```text
+lib/wol.awk
+```
+
+Elsősorban ide kerül a `/etc/hosts` WOL-specifikus feldolgozása, például:
+
+- a MAC-címek felismerése;
+- a `wifi:` jelölés felismerése;
+- az Ethernet MAC kiválasztása;
+- a hosthoz tartozó WOL-adatok feldolgozása.
+
+Nem cél minden rövid AWK-kifejezés mechanikus kiszervezése. Az egyszerű,
+helyi adatkinyerés maradhat a shell kódban, ha ettől a program olvashatóbb.
+
+A fontos cél az, hogy ugyanaz a WOL-specifikus parserlogika ne legyen több
+helyen külön implementálva.
+
+## 6. Shell és AWK felelőssége
+
+A shell réteg feladata elsősorban:
+
+- a parancssori interfész kezelése;
+- a program vezérlési folyamatának irányítása;
+- hálózati rendszerparancsok meghívása;
+- a WOL backend kiválasztása és meghívása;
+- hibakezelés és felhasználói üzenetek.
+
+Az AWK réteg feladata elsősorban strukturált szöveges adatok, különösen a
+hosts-fájl WOL-specifikus tartalmának feldolgozása.
+
+A két réteg közötti interfészt a refaktorálás előtt külön megtervezzük.
+
+## 7. Tesztelési stratégia
+
+A szerkezeti refaktorálás előtt egy kis regressziós/characterization
+tesztkészletet készítünk, amely a jelenlegi 1.3-as verzió fontos külső
+viselkedését rögzíti.
+
+Ezután:
+
+1. kialakítjuk az új fájl- és telepítési struktúrát;
+2. kiszervezzük az AWK domainlogikát;
+3. újrafuttatjuk a regressziós teszteket;
+4. folytatjuk a Clean Code refaktorálást;
+5. az új, elkülönített komponensekhez részletesebb unit teszteket készítünk;
+6. külső rendszerparancsoktól függő részekhez integrációs/komponens teszteket
+   készítünk;
+7. a teljes CLI viselkedést regressziós tesztekkel ellenőrizzük.
+
+A tesztek célja nem a jelenlegi belső programszerkezet konzerválása, hanem a
+külső viselkedés védelme és az új komponensek helyes működésének ellenőrzése.
+
+## 8. Már elfogadott refaktorálási irányok
+
+Az audit eddigi eredménye alapján:
+
+- a főprogram később `main()` belépési pontot kaphat;
+- a `send_wol()` felelősségeit érdemes kisebb egységekre bontani;
+- a duplikált MAC/hosts parserlogikát meg kell szüntetni;
+- a régi backtick command substitution helyett POSIX-kompatibilis `$(...)`
+  szintaxist használunk;
+- a Bash completion továbbra is a főprogram `wol --complete` interfészét
+  használja, így nem hozunk létre külön completion-parser implementációt.
+
+Ezek végrehajtása előtt minden pontot külön megvizsgálunk; ez a dokumentum
+a tervezési irányokat rögzíti, nem jelenti azt, hogy valamennyi változtatás
+már elkészült.
+
+## 9. Kompatibilitás
+
+A WOL Toolkit célrendszerei között modern Linux rendszerek mellett régebbi
+Synology DSM rendszerek is vannak.
+
+Ezért a főprogram továbbra is:
+
+```text
+#!/bin/sh
+```
+
+alapú, és a hordozhatóság fontosabb követelmény, mint Bash-specifikus
+kényelmi funkciók használata.
+
+Az AWK-kódban ugyanezen okból POSIX AWK megoldásokat részesítünk előnyben.
