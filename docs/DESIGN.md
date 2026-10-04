@@ -49,7 +49,8 @@ wol-toolkit/
 ├── bin/
 │   └── wol.sh
 ├── lib/
-│   └── wol.awk
+│   ├── wol.awk
+│   └── network.awk
 ├── bash_completion/
 │   └── wol
 ├── tests/
@@ -74,7 +75,8 @@ Az alkalmazáshoz tartozó fájlok közös könyvtárba kerülnek:
 ├── bin/
 │   └── wol.sh
 ├── lib/
-│   └── wol.awk
+│   ├── wol.awk
+│   └── network.awk
 └── VERSION
 ```
 
@@ -182,6 +184,7 @@ függvényeit nem hívja közvetlenül, hanem a `mode` változóval egy magasabb
 szintű műveletet kér:
 
 ```sh
+awk -v mode=host_ip   -v host_name="$host_name" -f lib/wol.awk "$HOSTS_FILE"
 awk -v mode=saved_mac -v host_name="$host_name" -f lib/wol.awk "$HOSTS_FILE"
 awk -v mode=list                     -f lib/wol.awk "$HOSTS_FILE"
 awk -v mode=complete                 -f lib/wol.awk "$HOSTS_FILE"
@@ -189,6 +192,7 @@ awk -v mode=complete                 -f lib/wol.awk "$HOSTS_FILE"
 
 A jelenleg elfogadott publikus AWK műveletek:
 
+- `host_ip`: a `host_name` paraméterben megadott host IPv4-címét adja vissza;
 - `saved_mac`: a `host_name` paraméterben megadott host első Ethernet MAC-címét adja vissza;
 - `list`: a WOL-képes gépek formázott listáját adja vissza;
 - `complete`: a shell completion számára használható elsődleges hostneveket
@@ -242,19 +246,17 @@ tesztelt főprogram.
 
 ## 8. Már elfogadott refaktorálási irányok
 
-Az audit eddigi eredménye alapján:
+Az audit és refaktorálás eddigi eredménye alapján:
 
-- a főprogram később `main()` belépési pontot kaphat;
-- a `send_wol()` felelősségeit érdemes kisebb egységekre bontani;
-- a duplikált MAC/hosts parserlogikát meg kell szüntetni;
+- a főprogram `main()` belépési pontot használ;
+- a `send_wol()` backend-specifikus küldése külön függvényekre van bontva;
+- a duplikált MAC/hosts parserlogika megszűnt;
 - a régi backtick command substitution helyett POSIX-kompatibilis `$(...)`
   szintaxist használunk;
 - a Bash completion továbbra is a főprogram `wol --complete` interfészét
   használja, így nem hozunk létre külön completion-parser implementációt.
 
-Ezek végrehajtása előtt minden pontot külön megvizsgálunk; ez a dokumentum
-a tervezési irányokat rögzíti, nem jelenti azt, hogy valamennyi változtatás
-már elkészült.
+A további refaktorálásnál továbbra is kis, tesztekkel védett lépésekben haladunk. POSIX `/bin/sh` alatt nincs hordozható `local`, ezért a shell-függvények módosítható változói függvényhez kötött, egyértelmű neveket kapnak, hogy csökkentsük a globális névütközés kockázatát.
 
 ## 9. Kompatibilitás
 
