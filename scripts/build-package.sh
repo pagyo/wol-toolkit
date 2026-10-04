@@ -122,7 +122,11 @@ inspect_remote_tag()
     inspect_missing_urls=""
     inspect_first_oid=""
     inspect_divergent="no"
-    inspect_urls=$(push_urls) || exit 1
+    if ! inspect_urls=$(push_urls 2>/dev/null); then
+        echo "HIBA: az origin push repositoryk nem olvashatók." >&2
+        echo 'Ellenőrzés: git remote get-url --push --all origin' >&2
+        exit 1
+    fi
     [ -n "$inspect_urls" ] || {
         echo "HIBA: az origin remote-hoz nincs push URL beállítva." >&2
         echo 'Ellenőrzés: git remote get-url --push --all origin' >&2
