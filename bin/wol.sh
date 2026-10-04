@@ -19,10 +19,29 @@ NETWORK_AWK="${WOL_NETWORK_AWK:-$SCRIPT_DIR/../lib/network.awk}"
 VERSION_FILE="${WOL_VERSION_FILE:-$SCRIPT_DIR/../VERSION}"
 RELEASE_FILE="${WOL_RELEASE_FILE:-$SCRIPT_DIR/../RELEASE}"
 
+read_runtime_metadata()
+{
+    read_runtime_metadata_path="$1"
+    read_runtime_metadata_label="$2"
+    read_runtime_metadata_value=""
+
+    [ -r "$read_runtime_metadata_path" ] ||
+        die "nem olvashato a $read_runtime_metadata_label fajl: $read_runtime_metadata_path"
+
+    IFS= read -r read_runtime_metadata_value < "$read_runtime_metadata_path" ||
+        [ -n "$read_runtime_metadata_value" ] ||
+        die "nem olvashato a $read_runtime_metadata_label fajl: $read_runtime_metadata_path"
+
+    [ -n "$read_runtime_metadata_value" ] ||
+        die "ures a $read_runtime_metadata_label fajl: $read_runtime_metadata_path"
+
+    printf '%s\n' "$read_runtime_metadata_value"
+}
+
 get_version_string()
 {
-    version_number=$(cat "$VERSION_FILE") || die "nem olvashato a VERSION fajl: $VERSION_FILE"
-    release_number=$(cat "$RELEASE_FILE") || die "nem olvashato a RELEASE fajl: $RELEASE_FILE"
+    version_number=$(read_runtime_metadata "$VERSION_FILE" "VERSION")
+    release_number=$(read_runtime_metadata "$RELEASE_FILE" "RELEASE")
     printf 'v%s r%s\n' "$version_number" "$release_number"
 }
 
