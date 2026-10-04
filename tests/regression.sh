@@ -8,6 +8,7 @@ set -u
 BASE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 WOL="$BASE/bin/wol.sh"
 HOSTS="$BASE/tests/fixtures/hosts"
+HOSTS_NO_WOL="$BASE/tests/fixtures/hosts-no-wol"
 
 PASS=0
 FAIL=0
@@ -114,6 +115,16 @@ expect_contains "semicolon/tab wifi marker" "$listing" "EE:FF:00:11:22:0B"
 expect_contains "first Ethernet MAC wins" "$listing" "FF:00:11:22:33:0C"
 expect_not_contains "Wi-Fi MAC is not selected" "$listing" "AA:BB:CC:DD:EE:02"
 expect_not_contains "Wi-Fi-only MAC is not listed" "$listing" "AA:BB:CC:DD:EE:05"
+
+no_wol_output=$(HOSTS_FILE="$HOSTS_NO_WOL" "$WOL")
+status=$?
+expect_eq "no WOL entries exit status" "0" "$status"
+expect_eq "no WOL entries message" "Nincs WOL-ra konfiguralt gep az alabbi fajlban: $HOSTS_NO_WOL" "$no_wol_output"
+
+no_wol_completion=$(HOSTS_FILE="$HOSTS_NO_WOL" "$WOL" --complete)
+status=$?
+expect_eq "empty completion exit status" "0" "$status"
+expect_eq "empty completion stays silent" "" "$no_wol_completion"
 
 printf '\nResult: %s passed, %s failed\n' "$PASS" "$FAIL"
 
