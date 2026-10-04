@@ -1,0 +1,3 @@
+# No WOL-capable entries in this fixture.
+192.0.2.20 ordinary-host
+192.0.2.21 wifi-only # WiFi: AA:BB:CC:DD:EE:21
