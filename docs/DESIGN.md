@@ -1,7 +1,7 @@
 # WOL Toolkit – Design
 
 Ez a dokumentum a WOL Toolkit fejlesztési és architekturális döntéseit rögzíti.
-A felhasználói dokumentáció továbbra is a `docs/README.txt` fájlban található.
+A felhasználói dokumentáció a repository gyökerében található `README.md` fájlban van. A még nyitott fejlesztési feladatokat a `docs/TODO.md` tartalmazza.
 
 A dokumentum célja nemcsak annak leírása, hogy hogyan épül fel a program,
 hanem annak megőrzése is, hogy az egyes megoldásokat miért választottuk.
@@ -42,7 +42,7 @@ wol
 A felhasználónak nem szükséges tudnia, hogy a program shell scriptként van
 megvalósítva.
 
-## 3. Tervezett repository-struktúra
+## 3. Repository-struktúra
 
 ```text
 wol-toolkit/
@@ -56,17 +56,19 @@ wol-toolkit/
 ├── tests/
 │   └── ...
 ├── docs/
-│   ├── README.txt
-│   └── DESIGN.md
+│   ├── DESIGN.md
+│   └── TODO.md
+├── README.md
 ├── install.sh
 ├── uninstall.sh
-└── VERSION
+├── VERSION
+└── RELEASE
 ```
 
 A repository és a telepített alkalmazás belső könyvtárszerkezetét lehetőség
 szerint azonosan tartjuk.
 
-## 4. Tervezett telepítési struktúra
+## 4. Telepítési struktúra
 
 Az alkalmazáshoz tartozó fájlok közös könyvtárba kerülnek:
 
@@ -77,7 +79,8 @@ Az alkalmazáshoz tartozó fájlok közös könyvtárba kerülnek:
 ├── lib/
 │   ├── wol.awk
 │   └── network.awk
-└── VERSION
+├── VERSION
+└── RELEASE
 ```
 
 A felhasználói parancs:
