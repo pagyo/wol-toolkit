@@ -201,6 +201,41 @@ print_usage()
     echo "  wol"
 }
 
+verify_mac_addresses()
+{
+    current_mac="$1"
+    saved_mac="$2"
+
+    [ -n "$current_mac" ] || return 0
+    [ -n "$saved_mac" ] || return 0
+
+    current_mac_normalized=$(normalize_mac "$current_mac")
+    saved_mac_normalized=$(normalize_mac "$saved_mac")
+
+    if [ "$current_mac_normalized" != "$saved_mac_normalized" ]; then
+        echo
+        echo "FIGYELEM: MAC-CIM ELTERES!"
+        echo "  neighbour : $current_mac"
+        echo "  /etc/hosts: $saved_mac"
+        echo "A WOL csomagot nem kuldom el."
+        return 2
+    fi
+}
+
+select_wol_mac()
+{
+    current_mac="$1"
+    saved_mac="$2"
+
+    if [ -n "$current_mac" ]; then
+        echo "$current_mac"
+    elif [ -n "$saved_mac" ]; then
+        echo "$saved_mac"
+    else
+        return 1
+    fi
+}
+
 wake_host()
 {
     host_name="$1"
@@ -215,27 +250,10 @@ wake_host()
     echo "Neighbour MAC   : ${current_mac:-nincs}"
     echo "/etc/hosts MAC  : ${saved_mac:-nincs}"
 
-    if [ -n "$current_mac" ] && [ -n "$saved_mac" ]; then
-        current_mac_normalized=$(normalize_mac "$current_mac")
-        saved_mac_normalized=$(normalize_mac "$saved_mac")
+    verify_mac_addresses "$current_mac" "$saved_mac" || return $?
 
-        if [ "$current_mac_normalized" != "$saved_mac_normalized" ]; then
-            echo
-            echo "FIGYELEM: MAC-CIM ELTERES!"
-            echo "  neighbour : $current_mac"
-            echo "  /etc/hosts: $saved_mac"
-            echo "A WOL csomagot nem kuldom el."
-            return 2
-        fi
-    fi
-
-    if [ -n "$current_mac" ]; then
-        wol_mac="$current_mac"
-    elif [ -n "$saved_mac" ]; then
-        wol_mac="$saved_mac"
-    else
+    wol_mac=$(select_wol_mac "$current_mac" "$saved_mac") ||
         die "nem ismert Ethernet MAC-cim ehhez a gephez"
-    fi
 
     echo "WOL MAC         : $wol_mac"
     echo
