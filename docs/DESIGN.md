@@ -312,25 +312,28 @@ A `TODO.md` kizárólag a még nyitott feladatok listája. Ha egy feladat
 elkészül, kivesszük a TODO-ból; ha a megoldás tartósan fontos, az eredményét a
 DESIGN, RELEASE vagy README dokumentálja.
 
-## 12. Helyi release tranzakció
+## 12. Release tranzakció
 
-A `scripts/build-package.sh` a sikeres csomagkészítést helyi Git műveletekkel
-zárja le. A build csak nem commitolt tracked változások nélküli repositoryból
-indulhat. A tesztek és az archívum sikeres elkészülése után a builder rögzíti
-a megváltozott `RELEASE` fájlt egy külön commitban, majd az aktuális `HEAD`-re
-létrehozza a kiadást azonosító taget (`v<VERSION>-rcN` vagy `v<VERSION>`).
-Ha a RELEASE dátuma már megegyezik az aktuális nappal, üres commit nem készül.
+A `scripts/build-package.sh` csak nem commitolt tracked változások nélküli
+repositoryból indulhat. A build előtt read-only lekérdezéssel ellenőrzi, hogy
+a helyi `HEAD` pontosan megegyezik az `origin` minden beállított push
+repositoryjának `main` ágával. A builder a `main` ágat nem pusholja;
+eltérés vagy elérhetetlen repository esetén leáll, és a forrás
+szinkronizálása kézi művelet marad.
 
-A builder szándékosan nem hajt végre `git push` műveletet. Az `origin`
-összes push URL-jét azonban read-only `git ls-remote` lekérdezéssel
-ellenőrzi. A release build csak akkor indulhat el, ha a helyi `HEAD` pontosan
-megegyezik minden push repository `main` ágával. Eltérés vagy elérhetetlen
-repository esetén a builder leáll; a forrás szinkronizálása tudatosan kézi
-művelet marad. Az RC-sorszámot kizárólag a minden push célon azonosan publikált
-tagek fogyasztják. A csak helyi RC tag még felülírható ugyanazzal az
-RC-számmal; ezt a builder csak a sikeres új build végén cseréli le.
+A tesztek és az archívum sikeres elkészülése után a builder szükség esetén
+külön commitban rögzíti a megváltozott `RELEASE` fájlt, majd az aktuális
+`HEAD`-re létrehozza a kiadást azonosító taget
+(`v<VERSION>-rcN` vagy `v<VERSION>`). Ha a RELEASE dátuma már megegyezik
+az aktuális nappal, üres commit nem készül.
+
+A sikeres release taget a builder automatikusan publikálja az `origin`
+összes push URL-jére. Ettől az RC vagy final kiadás publikáltnak számít.
+A már minden push célon publikált RC tag nem írható át; a következő build a
+következő RC-számot használja.
 
 A push célok tagállapotának teljesen egyeznie kell, beleértve a tag által
-jelölt objektumot is. Részleges publikálás vagy elérhetetlen remote esetén a
-release tranzakció nem indul el. A hibaüzenet konkrét kézi javító vagy
-ellenőrző Git-parancsot ad, de hálózati módosítást nem hajt végre.
+jelölt objektumot is. Ha egy tag push csak részben sikerül, a következő build
+felismeri az inkonzisztens állapotot, leáll, és konkrét javító Git-parancsot
+ad a hiányzó repositoryhoz. Elérhetetlen remote esetén szintén biztonságosan
+leáll, és nem következtet a távoli állapotra.
