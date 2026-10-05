@@ -68,13 +68,13 @@ printf '%s\n' "$*" >> "$GH_LOG"
 case "$1 $2" in
     "auth status") exit 0 ;;
     "release view")
-        [ "${FAKE_RELEASE_EXISTS:-0}" = 1 ]
+        if [ "${FAKE_RELEASE_EXISTS:-0}" = 1 ]; then exit 0; else exit 1; fi
         ;;
     "release create")
         exit 0
         ;;
     "release upload")
-        asset_path=$3
+        asset_path=$4
         asset_name=$(basename "$asset_path")
         asset_sha=$(sha256sum "$asset_path" | awk '{ print $1 }')
         printf '%s|sha256:%s\n' "$asset_name" "$asset_sha" >> "$GH_ASSETS"
