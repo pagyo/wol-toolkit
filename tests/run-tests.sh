@@ -7,6 +7,14 @@ BASE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PASS=0
 FAIL=0
 
+if [ -t 1 ] || [ -t 2 ]; then
+    RED=$(printf '\\033[31m')
+    RESET=$(printf '\\033[0m')
+else
+    RED=''
+    RESET=''
+fi
+
 START_TIME=$(date '+%Y-%m-%d %H:%M:%S %z')
 printf 'WOL Toolkit test run: %s\n' "$START_TIME"
 
@@ -33,7 +41,7 @@ run_test()
         printf '=== PASS: %s ===\n' "$test_name"
     else
         FAIL=$((FAIL + 1))
-        printf '=== FAIL: %s ===\n' "$test_name" >&2
+        printf '%s=== FAIL: %s ===%s\n' "$RED" "$test_name" "$RESET" >&2
     fi
 }
 
@@ -50,7 +58,11 @@ if [ "${WOL_SKIP_PACKAGE_TEST:-0}" != 1 ]; then
 fi
 
 printf '\n========================================\n'
-printf 'Test suites: %s passed, %s failed\n' "$PASS" "$FAIL"
+if [ "$FAIL" -gt 0 ]; then
+    printf 'Test suites: %s passed, %s%s failed%s\n' "$PASS" "$RED" "$FAIL" "$RESET"
+else
+    printf 'Test suites: %s passed, %s failed\n' "$PASS" "$FAIL"
+fi
 printf '========================================\n'
 printf 'Started : %s\n' "$START_TIME"
 printf 'Finished: %s\n' "$(date '+%Y-%m-%d %H:%M:%S %z')"
