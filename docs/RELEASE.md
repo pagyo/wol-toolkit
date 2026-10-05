@@ -406,6 +406,8 @@ A package build és a GitHub publikáció tudatosan külön folyamat. A
 az archívum elkészült, VERSION és RELEASE értéke rögzített, a hozzá tartozó
 Git tag létrejött és minden beállított Git push repositoryba publikálódott.
 
+A builder a sikeresen minden Git push célra publikált tag után a `dist/` könyvtárban egy `.release` manifestet is készít. A manifest `KEY=VALUE` adatfájl, amely a VERSION, RELEASE, TAG, TYPE, ARCHIVE és SHA256 mezőket rögzíti. A fájlt nem shellként source-oljuk: a `scripts/lib/release-manifest.awk` POSIX AWK parser olvassa és validálja. A manifest csak a sikeres tag-publikáció után készül el, ezért ez a két tranzakció közötti tartós átadási pont.
+
 A későbbi `publish-package.sh` ebből a már elkészült állapotból dolgozik.
 Feladata a csomag és a hozzá tartozó tag konzisztenciájának ellenőrzése, a
 GitHub Release létrehozása, valamint pontosan a már elkészült `.tar.gz`
