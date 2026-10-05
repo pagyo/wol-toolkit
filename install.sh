@@ -109,12 +109,19 @@ else
     echo "Bash completion kihagyva: $COMPLETION_DIR nem letezik."
 fi
 
-if command -v wakeonlan >/dev/null 2>&1 || \
-   command -v wakelan >/dev/null 2>&1 || \
-   command -v etherwake >/dev/null 2>&1; then
-    echo "WOL backend: rendben."
+WOL_BACKEND=""
+for wol_backend_candidate in wakeonlan etherwake ether-wake wakelan; do
+    if command -v "$wol_backend_candidate" >/dev/null 2>&1; then
+        if [ -z "$WOL_BACKEND" ]; then
+            WOL_BACKEND="$wol_backend_candidate"
+        fi
+    fi
+done
+
+if [ -n "$WOL_BACKEND" ]; then
+    echo "Magic packet kuldo: $WOL_BACKEND"
 else
-    echo "FIGYELEM: telepits wakeonlan, wakelan vagy etherwake programot."
+    echo "FIGYELEM: nincs WOL backend. Telepits wakeonlan, etherwake, ether-wake vagy wakelan programot."
 fi
 
 echo "Kesz. Proba: wol"
