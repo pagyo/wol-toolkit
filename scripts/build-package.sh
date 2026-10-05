@@ -190,7 +190,12 @@ load_remote_release_tags()
     while IFS= read -r release_url; do
         [ -n "$release_url" ] || continue
         release_index=$((release_index + 1))
-        release_tmp="$BASE/.git/wol-release-tags-$$-$release_index"
+        release_git_dir=$(git -C "$BASE" rev-parse --git-dir)
+        case "$release_git_dir" in
+            /*) ;;
+            *) release_git_dir="$BASE/$release_git_dir" ;;
+        esac
+        release_tmp="$release_git_dir/wol-release-tags-$-$release_index"
         if ! git -C "$BASE" ls-remote --tags "$release_url" "$release_pattern" > "$release_tmp"; then
             rm -f "$release_tmp"
             remote_check_failed "$release_url" "$release_pattern"
