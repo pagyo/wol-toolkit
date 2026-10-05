@@ -81,7 +81,7 @@ get_version_string()
 #
 print_banner()
 {
-    printf 'WOL Toolkit %s - pagyo\n' "$(get_version_string)"
+    printf 'WOL Toolkit %s - (C) 2026 pagyo\n' "$(get_version_string)"
 }
 
 ##
