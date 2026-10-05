@@ -494,8 +494,6 @@ $publish_urls
 EOF
 }
 
-publish_release_tag
-
 archive_sha256()
 {
     if type sha256sum >/dev/null 2>&1; then
@@ -514,6 +512,7 @@ archive_sha256()
 write_release_manifest()
 {
     manifest_sha256=$(archive_sha256)
+    manifest_commit=$(git -C "$BASE" rev-parse "$PLANNED_TAG^{}")
     manifest_type="$MODE"
     manifest_tmp="$MANIFEST.tmp-$"
 
@@ -535,10 +534,12 @@ write_release_manifest()
     fi
 }
 
-# A manifest is publishable only after the release tag reached every configured
-# Git push repository. A failed tag publication therefore leaves no valid
-# publication hand-off behind.
+# Complete and validate the durable build hand-off before the irreversible
+# remote tag publication. The later publisher must independently verify that
+# this exact tag/commit reached every configured push repository.
 write_release_manifest
+
+publish_release_tag
 
 printf '\nCsomag elkészült:\n%s\n' "$ARCHIVE"
 printf 'Release manifest:\n%s\n\n' "$MANIFEST"
