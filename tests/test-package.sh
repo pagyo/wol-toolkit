@@ -196,7 +196,8 @@ case "$TEST_GIT_DIR" in
     /*) ;;
     *) TEST_GIT_DIR="$TEST_REPO/$TEST_GIT_DIR" ;;
 esac
-git -C "$TEST_REPO" rev-parse HEAD > "$TEST_GIT_DIR/wol-last-full-test"
+PROBE_HEAD=$(git -C "$TEST_REPO" rev-parse HEAD)
+printf '%s\n' "$PROBE_HEAD" > "$TEST_GIT_DIR/wol-last-full-test"
 if SKIP_TEST_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc 2>&1); then
     case "$SKIP_TEST_OUTPUT" in
         *"Teljes teszt kihagyva: ezt a commitot már sikeresen teszteltük"*)
@@ -215,6 +216,7 @@ fi
 git -C "$TEST_REPO" tag -d "v$TEST_VERSION-rc1" >/dev/null 2>&1 || true
 git -C "$REMOTE_ONE" update-ref -d "refs/tags/v$TEST_VERSION-rc1"
 git -C "$REMOTE_TWO" update-ref -d "refs/tags/v$TEST_VERSION-rc1"
+git -C "$TEST_REPO" reset -q --hard "$PROBE_HEAD"
 rm -rf "$TEST_REPO/dist"
 
 # No RC tags yet: rc1 is built, RELEASE is committed, and the local tag is created.
