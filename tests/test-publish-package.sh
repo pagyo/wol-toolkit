@@ -73,6 +73,7 @@ case "$1 $2" in
         if [ "${FAKE_RELEASE_EXISTS:-0}" = 1 ]; then exit 0; else exit 1; fi
         ;;
     "release create")
+        printf 'https://github.com/pagyo/wol-toolkit/releases/tag/%s\n' "$3"
         exit 0
         ;;
     "release delete")
