@@ -3,7 +3,7 @@
 
 set -u
 
-BASE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+BASE=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 TMP_ROOT="${TMPDIR:-/tmp}/wol-toolkit-install-test-$$"
 PREFIX="$TMP_ROOT/usr/local"
 SYSCONFDIR="$TMP_ROOT/etc"
@@ -61,6 +61,14 @@ expect_absent()
 }
 
 mkdir -p "$SYSCONFDIR/bash_completion.d"
+
+# Runtime and installer scripts must remain compatible with the old BusyBox
+# dirname implementation used by Synology DSM 5.2, which has no "--" option.
+if grep -F 'dirname --' "$BASE/bin/wol.sh" "$BASE/install.sh" "$BASE/uninstall.sh" >/dev/null 2>&1; then
+    fail "compat: runtime scripts avoid dirname --"
+else
+    pass "compat: runtime scripts avoid dirname --"
+fi
 
 WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh" >/dev/null
 
