@@ -72,4 +72,13 @@ printf '========================================\n'
 printf 'Started : %s\n' "$START_TIME"
 printf 'Finished: %s\n' "$(date '+%Y-%m-%d %H:%M:%S %z')"
 
+if [ "$FAIL" -eq 0 ] && [ "${WOL_SKIP_PACKAGE_TEST:-0}" != 1 ] && git -C "$BASE/.." rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git_dir=$(git -C "$BASE/.." rev-parse --git-dir)
+    case "$git_dir" in
+        /*) ;;
+        *) git_dir="$BASE/../$git_dir" ;;
+    esac
+    git -C "$BASE/.." rev-parse HEAD > "$git_dir/wol-last-full-test"
+fi
+
 [ "$FAIL" -eq 0 ]
