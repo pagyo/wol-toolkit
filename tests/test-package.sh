@@ -305,10 +305,18 @@ esac
 git -C "$TEST_REPO" remote set-url --delete --push origin "$BROKEN_REMOTE"
 git -C "$TEST_REPO" remote set-url --add --push origin "$REMOTE_TWO"
 
-# Final package has no channel marker and creates the final local tag.
+# Final package follows the same release transaction as an RC: VERSION and
+# RELEASE metadata are embedded, the final tag is created, and that exact tag is
+# automatically published to every configured push repository. Only the main
+# branch remains a manual push.
 FINAL_PACKAGE="wol-toolkit-$TEST_VERSION-r$TODAY"
 FINAL_ARCHIVE="$TEST_REPO/dist/$FINAL_PACKAGE.tar.gz"
-WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --final >/dev/null
+if FINAL_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --final 2>&1); then
+    pass "final builder exits successfully"
+else
+    fail "final builder exits successfully"
+    printf '%s\n' "$FINAL_OUTPUT" >&2
+fi
 [ -f "$FINAL_ARCHIVE" ] &&
     pass "final package created without channel marker" ||
     fail "final package created without channel marker"
@@ -316,11 +324,31 @@ FINAL_ARCHIVE_VERSION=$(tar -xOf "$FINAL_ARCHIVE" "$FINAL_PACKAGE/VERSION")
 [ "$FINAL_ARCHIVE_VERSION" = "$TEST_VERSION" ] &&
     pass "final package embeds base VERSION" ||
     fail "final package embeds base VERSION"
+FINAL_ARCHIVE_RELEASE=$(tar -xOf "$FINAL_ARCHIVE" "$FINAL_PACKAGE/RELEASE")
+[ "$FINAL_ARCHIVE_RELEASE" = "$TODAY" ] &&
+    pass "final package embeds RELEASE build date" ||
+    fail "final package embeds RELEASE build date"
+[ "$(IFS= read -r value < "$TEST_REPO/VERSION"; printf '%s' "$value")" = "$TEST_VERSION" ] &&
+    pass "final build leaves repository VERSION unchanged" ||
+    fail "final build leaves repository VERSION unchanged"
 
 FINAL_TAG="v$TEST_VERSION"
-[ "$(git -C "$TEST_REPO" rev-parse "$FINAL_TAG^{}" 2>/dev/null)" = "$(git -C "$TEST_REPO" rev-parse HEAD)" ] &&
-    pass "final build creates local final tag" ||
-    fail "final build creates local final tag"
+FINAL_HEAD=$(git -C "$TEST_REPO" rev-parse HEAD)
+[ "$(git -C "$TEST_REPO" rev-parse "$FINAL_TAG^{}" 2>/dev/null)" = "$FINAL_HEAD" ] &&
+    pass "final build creates local final tag on release commit" ||
+    fail "final build creates local final tag on release commit"
+[ -n "$(git -C "$REMOTE_ONE" rev-parse -q --verify "refs/tags/$FINAL_TAG" 2>/dev/null)" ] &&
+[ -n "$(git -C "$REMOTE_TWO" rev-parse -q --verify "refs/tags/$FINAL_TAG" 2>/dev/null)" ] &&
+    pass "final build publishes final tag to every push repository" ||
+    fail "final build publishes final tag to every push repository"
+case "$FINAL_OUTPUT" in
+    *"A main ág pusholása nem történt."*"A release tag automatikusan publikálódott"*)
+        pass "final output reports automatic tag publication without main push"
+        ;;
+    *)
+        fail "final output reports automatic tag publication without main push"
+        ;;
+esac
 
 # A successfully built final is published automatically and blocks later releases.
 if WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc >/dev/null 2>&1; then
