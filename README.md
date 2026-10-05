@@ -1,5 +1,16 @@
 # WOL Toolkit
 
+## Tartalomjegyzék
+
+- [/etc/hosts formátum](#etchosts-formátum)
+- [Telepítés](#telepítés)
+- [Használat](#használat)
+- [Bash completion](#bash-completion)
+- [Hordozhatóság](#hordozhatóság)
+- [Kiadási csomag készítése](#kiadási-csomag-készítése)
+- [Eltávolítás](#eltávolítás)
+- [Verziótörténet](#verziótörténet)
+
 Egyszerű Wake-on-LAN parancs DietPi, Linux Mint és régi Synology DSM 5.2+
 rendszerekhez.
 
