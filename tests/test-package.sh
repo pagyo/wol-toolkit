@@ -211,6 +211,11 @@ fi
 [ "$(awk -v mode=get -v key=TYPE -f "$TEST_REPO/scripts/lib/release-manifest.awk" "$RC1_MANIFEST")" = "rc" ] &&
     pass "RC manifest identifies pre-release type" ||
     fail "RC manifest identifies pre-release type"
+RC1_MANIFEST_COMMIT=$(awk -v mode=get -v key=COMMIT -f "$TEST_REPO/scripts/lib/release-manifest.awk" "$RC1_MANIFEST")
+RC1_TAG_COMMIT=$(git -C "$TEST_REPO" rev-parse "v$TEST_VERSION-rc1^{}")
+[ "$RC1_MANIFEST_COMMIT" = "$RC1_TAG_COMMIT" ] &&
+    pass "RC manifest COMMIT matches release tag" ||
+    fail "RC manifest COMMIT matches release tag"
 RC1_MANIFEST_SHA=$(awk -v mode=get -v key=SHA256 -f "$TEST_REPO/scripts/lib/release-manifest.awk" "$RC1_MANIFEST")
 RC1_ACTUAL_SHA=$(sha256sum "$RC1_ARCHIVE" | awk '{ print $1 }')
 [ "$RC1_MANIFEST_SHA" = "$RC1_ACTUAL_SHA" ] &&
@@ -346,6 +351,11 @@ fi
 [ "$(awk -v mode=get -v key=TYPE -f "$TEST_REPO/scripts/lib/release-manifest.awk" "$FINAL_MANIFEST")" = "final" ] &&
     pass "final manifest identifies final type" ||
     fail "final manifest identifies final type"
+FINAL_MANIFEST_COMMIT=$(awk -v mode=get -v key=COMMIT -f "$TEST_REPO/scripts/lib/release-manifest.awk" "$FINAL_MANIFEST")
+FINAL_TAG_COMMIT=$(git -C "$TEST_REPO" rev-parse "v$TEST_VERSION^{}")
+[ "$FINAL_MANIFEST_COMMIT" = "$FINAL_TAG_COMMIT" ] &&
+    pass "final manifest COMMIT matches release tag" ||
+    fail "final manifest COMMIT matches release tag"
 FINAL_MANIFEST_SHA=$(awk -v mode=get -v key=SHA256 -f "$TEST_REPO/scripts/lib/release-manifest.awk" "$FINAL_MANIFEST")
 FINAL_ACTUAL_SHA=$(sha256sum "$FINAL_ARCHIVE" | awk '{ print $1 }')
 [ "$FINAL_MANIFEST_SHA" = "$FINAL_ACTUAL_SHA" ] &&
