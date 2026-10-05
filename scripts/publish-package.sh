@@ -176,6 +176,7 @@ gh auth status >/dev/null 2>&1 ||
 
 if gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
     printf 'GitHub Release mar letezik: %s\n' "$TAG"
+    printf 'https://github.com/%s/releases/tag/%s\n' "$GH_REPO" "$TAG"
 else
     title="WOL Toolkit $VERSION"
     if [ "$TYPE" = "rc" ]; then
