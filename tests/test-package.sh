@@ -257,27 +257,7 @@ RC1_TAG="v$TEST_VERSION-rc1"
     pass "RC build publishes rc1 tag to every push repository" ||
     fail "RC build publishes rc1 tag to every push repository"
 
-# A local-only rc1 is not published: rebuilding reuses rc1 and replaces its tag.
-FIRST_RC1_TARGET=$(git -C "$TEST_REPO" rev-parse "$RC1_TAG^{}")
-printf '\n# local rebuild marker\n' >> "$TEST_REPO/README.md"
-git -C "$TEST_REPO" add README.md
-git -C "$TEST_REPO" commit -q -m "test: change source before local RC rebuild"
-git -C "$TEST_REPO" push -q "$REMOTE_ONE" main
-git -C "$TEST_REPO" push -q "$REMOTE_TWO" main
-REBUILD_HEAD=$(git -C "$TEST_REPO" rev-parse HEAD)
-RC1_REBUILD_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc)
-[ "$(git -C "$TEST_REPO" rev-parse "$RC1_TAG^{}")" = "$REBUILD_HEAD" ] &&
-    pass "unpublished local rc1 tag is replaced on rebuild" ||
-    fail "unpublished local rc1 tag is replaced on rebuild"
-[ "$(git -C "$TEST_REPO" rev-parse "$RC1_TAG^{}")" != "$FIRST_RC1_TARGET" ] &&
-    pass "unpublished local rc1 keeps its RC number" ||
-    fail "unpublished local rc1 keeps its RC number"
-case "$RC1_REBUILD_OUTPUT" in
-    *"még nem publikált helyi tag"*"$RC1_TAG"*) pass "local RC rebuild is reported" ;;
-    *) fail "local RC rebuild is reported" ;;
-esac
-
-publish_test_tag "$RC1_TAG"
+# RC1 was published automatically, so the next successful RC build must use rc2.
 RC2_PACKAGE="wol-toolkit-$TEST_VERSION-rc2-r$TODAY"
 RC2_ARCHIVE="$TEST_REPO/dist/$RC2_PACKAGE.tar.gz"
 BEFORE_RC2=$(git -C "$TEST_REPO" rev-parse HEAD)
@@ -296,13 +276,15 @@ esac
 RC2_TAG="v$TEST_VERSION-rc2"
 [ "$(git -C "$TEST_REPO" rev-parse "$RC2_TAG^{}" 2>/dev/null)" = "$AFTER_RC2" ] && pass "RC build creates local rc2 tag" || fail "RC build creates local rc2 tag"
 
-git -C "$TEST_REPO" push -q "$REMOTE_ONE" "$RC2_TAG"
+PARTIAL_TAG="v$TEST_VERSION-rc3"
+git -C "$TEST_REPO" tag "$PARTIAL_TAG"
+git -C "$TEST_REPO" push -q "$REMOTE_ONE" "$PARTIAL_TAG"
 if PARTIAL_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc 2>&1); then fail "partial remote publication blocks release build"; else pass "partial remote publication blocks release build"; fi
 case "$PARTIAL_OUTPUT" in
-    *"HIBA:"*"git push"*"$REMOTE_TWO"*"$RC2_TAG"*) pass "partial publication error includes repair push command" ;;
+    *"HIBA:"*"git push"*"$REMOTE_TWO"*"$PARTIAL_TAG"*) pass "partial publication error includes repair push command" ;;
     *) fail "partial publication error includes repair push command" ;;
 esac
-git -C "$TEST_REPO" push -q "$REMOTE_TWO" "$RC2_TAG"
+git -C "$TEST_REPO" push -q "$REMOTE_TWO" "$PARTIAL_TAG"
 
 git -C "$TEST_REPO" remote set-url --delete --push origin "$REMOTE_TWO"
 BROKEN_REMOTE="$TEST_ROOT/missing-remote.git"
@@ -332,15 +314,7 @@ FINAL_TAG="v$TEST_VERSION"
     pass "final build creates local final tag" ||
     fail "final build creates local final tag"
 
-# A local-only final may still be rebuilt; once published everywhere it blocks
-# every later release for the same VERSION.
-FINAL_REBUILD_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --final)
-case "$FINAL_REBUILD_OUTPUT" in
-    *"még nem publikált helyi tag"*"$FINAL_TAG"*) pass "unpublished local final can be rebuilt" ;;
-    *) fail "unpublished local final can be rebuilt" ;;
-esac
-publish_test_tag "$FINAL_TAG"
-
+# A successfully built final is published automatically and blocks later releases.
 if WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc >/dev/null 2>&1; then
     fail "final Git tag blocks later RC builds"
 else
