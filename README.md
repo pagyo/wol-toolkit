@@ -9,6 +9,7 @@
 - [Hordozhatóság](#hordozhatóság)
 - [Eltávolítás](#eltávolítás)
 - [Verziótörténet](#verziótörténet)
+- [Szerző és licenc](#szerző-és-licenc)
 
 Egyszerű Wake-on-LAN parancs DietPi, Linux Mint és régi Synology DSM 5.2+
 rendszerekhez.
@@ -143,3 +144,14 @@ korábbi helyi telepítések felismerése miatt őrizzük meg.
   Code refaktorálás, külön shell/AWK modulok, VERSION/RELEASE metaadatok,
   biztonságos frissítés és eltávolítás, legacy 1.0–1.3 felismerés, valamint a
   modern Linux és régi Synology DSM WOL backendek egységes kezelése.
+
+
+## Szerző és licenc
+
+A WOL Toolkit szerzője **Győző Pajter (pagyo)**.
+
+Copyright (C) 2026 Győző Pajter
+
+A WOL Toolkit a **GNU General Public License v3.0** kizárólagos feltételei
+(**GPL-3.0-only**) szerint használható, módosítható és terjeszthető.
+A teljes licencszöveg a [LICENSE](LICENSE) fájlban található.
