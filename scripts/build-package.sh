@@ -370,7 +370,7 @@ confirm_build()
     printf 'Típus   : %s\n' "$CHANNEL"
     printf 'RELEASE : %s\n' "$RELEASE"
     printf 'Csomag  : %s.tar.gz\n' "$PACKAGE_NAME"
-    printf 'Git tag : %s (helyben automatikusan létrejön)\n' "$PLANNED_TAG"
+    printf 'Git tag : %s (sikeres build után automatikusan publikálódik)\n' "$PLANNED_TAG"
     if [ "$LOCAL_TAG_REPLACE" = "yes" ]; then
         printf 'Állapot : még nem publikált helyi tag; ugyanazzal a névvel újraépül\n'
     fi
