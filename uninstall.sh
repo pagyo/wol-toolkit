@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-BASE=$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd)
+BASE=$(CDPATH= cd -- "$(dirname "$0")" 2>/dev/null && pwd)
 PREFIX="${WOL_INSTALL_PREFIX:-/usr/local}"
 SYSCONFDIR="${WOL_SYSCONFDIR:-/etc}"
 
