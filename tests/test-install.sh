@@ -80,6 +80,19 @@ expect_file "install: RELEASE" "$PREFIX/share/wol-toolkit/RELEASE"
 expect_file "install: Bash completion" "$SYSCONFDIR/bash_completion.d/wol"
 expect_symlink "install: wol command symlink" "$PREFIX/bin/wol" "../share/wol-toolkit/bin/wol.sh"
 
+# Installer reports the backend that runtime selection would prefer.
+BACKEND_BIN="$TMP_ROOT/backend-bin"
+mkdir -p "$BACKEND_BIN"
+for backend in wakeonlan etherwake ether-wake wakelan; do
+    printf '%s\n' '#!/bin/sh' 'exit 0' > "$BACKEND_BIN/$backend"
+    chmod +x "$BACKEND_BIN/$backend"
+done
+backend_output=$(PATH="$BACKEND_BIN:$PATH" WOL_INSTALL_PREFIX="$TMP_ROOT/backend-prefix" WOL_SYSCONFDIR="$TMP_ROOT/backend-etc" sh "$BASE/install.sh")
+case "$backend_output" in
+    *"Magic packet kuldo: wakeonlan"*) pass "install: reports preferred WOL backend" ;;
+    *) fail "install: reports preferred WOL backend" ;;
+esac
+
 # A restrictive root umask must not make the installed command root-only.
 WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/uninstall.sh" >/dev/null
 (
