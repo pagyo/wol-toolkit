@@ -113,7 +113,7 @@ die()
 #
 have()
 {
-    command -v "$1" >/dev/null 2>&1
+    type "$1" >/dev/null 2>&1
 }
 
 ##
