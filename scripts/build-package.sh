@@ -481,6 +481,19 @@ record_local_release()
 
 record_local_release
 
+publish_release_tag()
+{
+    publish_urls=$(push_urls)
+    while IFS= read -r publish_url; do
+        [ -n "$publish_url" ] || continue
+        git -C "$BASE" push "$publish_url" "$PLANNED_TAG"
+    done <<EOF
+$publish_urls
+EOF
+}
+
+publish_release_tag
+
 printf '\nCsomag elkészült:\n%s\n\n' "$ARCHIVE"
 if [ "$RELEASE_COMMITTED" = "yes" ]; then
     printf 'A RELEASE módosult, és commitba került.\n'
