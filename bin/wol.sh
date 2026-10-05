@@ -9,11 +9,11 @@ while [ -L "$SCRIPT_PATH" ]; do
     LINK_TARGET=$(readlink "$SCRIPT_PATH") || break
     case "$LINK_TARGET" in
         /*) SCRIPT_PATH="$LINK_TARGET" ;;
-        *) SCRIPT_PATH="$(dirname -- "$SCRIPT_PATH")/$LINK_TARGET" ;;
+        *) SCRIPT_PATH="$(dirname "$SCRIPT_PATH")/$LINK_TARGET" ;;
     esac
 done
 
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname "$SCRIPT_PATH")" && pwd)
 AWK_LIB="${WOL_AWK_LIB:-$SCRIPT_DIR/../lib/wol.awk}"
 NETWORK_AWK="${WOL_NETWORK_AWK:-$SCRIPT_DIR/../lib/network.awk}"
 VERSION_FILE="${WOL_VERSION_FILE:-$SCRIPT_DIR/../VERSION}"
