@@ -185,17 +185,25 @@ A backendek viselkedését fake parancsokkal izolált integrációs tesztek véd
 
 ## 7. VERSION és RELEASE
 
-A `VERSION` a program szemantikus verzióját tartalmazza, például `1.4.0`.
+A repository `VERSION` fájlja a kézzel kezelt célverziót tartalmazza,
+például `1.4.0`. A kiadási csomag effektív VERSION értéke RC esetén
+`MAJOR.MINOR.PATCH-rcN` (például `1.4.0-rc2`), final esetén pedig a
+repository alapverziója marad. A repository VERSION fájlját az RC build nem
+módosítja.
+
 A `RELEASE` az adott kiadás nyolc számjegyű release-azonosítója, jelenleg
 dátumformátumban, például `20261004`.
 
 A telepítő mind a csomag, mind a már telepített példány metaadatait validálja.
-A VERSION ponttal elválasztott numerikus komponensekből áll; a RELEASE
-pontosan nyolc számjegy.
+Az aktuális csomagverzió három numerikus komponensből és opcionális
+`-rcN` utótagból áll. A történeti numerikus pontozott verziók felismerése
+megmarad a kompatibilis frissítéshez. A RELEASE pontosan nyolc számjegy.
 
-Frissítési döntéskor először a VERSION számít. Csak azonos VERSION esetén
-hasonlítjuk össze a RELEASE értékét. Ezért például egy `1.2 r20991231`
-régebbi egy `1.4.0 r20261004` kiadásnál.
+Frissítési döntéskor először a numerikus alapverzió számít. Azonos
+alapverzión belül `rc1 < rc2 < ... < final`. A RELEASE csak akkor dönt,
+ha a teljes effektív VERSION azonos. Emiatt sem egy nagyobb RELEASE nem
+írhat felül egy újabb RC-t, sem egy RC nem írhat felül ugyanazon alapverzió
+final kiadását.
 
 ## 8. Biztonságos telepítés, frissítés és eltávolítás
 
