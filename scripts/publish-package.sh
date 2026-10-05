@@ -62,17 +62,35 @@ select_manifest()
     choices=$(mktemp "${TMPDIR:-/tmp}/wol-publish-choices.XXXXXX") || die "nem hozhato letre ideiglenes fajl."
     trap 'rm -f "$choices"' EXIT HUP INT TERM
 
-    count=0
+    unsorted_choices="$choices.unsorted"
+    : > "$unsorted_choices"
+
     for candidate in "$DIST"/wol-toolkit-*.release; do
         [ -f "$candidate" ] || continue
         if manifest_has_valid_package "$candidate"; then
-            count=$((count + 1))
             version=$(manifest_value "$candidate" VERSION)
             release=$(manifest_value "$candidate" RELEASE)
-            printf '%s|%s\n' "$count" "$candidate" >> "$choices"
-            printf '%d) %s  r%s\n' "$count" "$version" "$release"
+            sort_key=$(printf '%s\n' "$version" | awk '
+                {
+                    value = $0
+                    sub(/-rc/, ".", value)
+                    split(value, part, /\./)
+                    rc = (part[4] == "" ? 0 : part[4] + 0)
+                    printf "%010d.%010d.%010d.%010d", part[1] + 0, part[2] + 0, part[3] + 0, rc
+                }')
+            printf '%s|%s|%s|%s\n' "$sort_key" "$version" "$release" "$candidate" >> "$unsorted_choices"
         fi
     done
+
+    count=0
+    sort -r "$unsorted_choices" |
+    while IFS='|' read -r sort_key version release candidate; do
+        count=$((count + 1))
+        printf '%s|%s\n' "$count" "$candidate" >> "$choices"
+        printf '%d) %s  r%s\n' "$count" "$version" "$release"
+    done
+    rm -f "$unsorted_choices"
+    count=$(awk 'END { print NR + 0 }' "$choices")
 
     [ "$count" -gt 0 ] || die "nincs publikalhato manifest + package par a dist konyvtarban."
     printf '\nValasztas [1-%d]: ' "$count"
