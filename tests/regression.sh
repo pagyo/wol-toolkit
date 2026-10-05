@@ -41,7 +41,7 @@ pass()
 fail()
 {
     FAIL=$((FAIL + 1))
-    printf 'FAIL: %s\n' "$1" >&2
+    printf '%sFAIL: %s%s\n' "${WOL_TEST_RED:-}" "$1" "${WOL_TEST_RESET:-}" >&2
 }
 
 ##
@@ -114,12 +114,12 @@ expect_not_contains()
 }
 
 [ -f "$WOL" ] || {
-    echo "FAIL: program not found: $WOL" >&2
+    printf '%sFAIL: program not found: $WOL%s\n' "${WOL_TEST_RED:-}" "${WOL_TEST_RESET:-}" >&2
     exit 1
 }
 
 [ -f "$HOSTS" ] || {
-    echo "FAIL: fixture not found: $HOSTS" >&2
+    printf '%sFAIL: fixture not found: $HOSTS%s\n' "${WOL_TEST_RED:-}" "${WOL_TEST_RESET:-}" >&2
     exit 1
 }
 
