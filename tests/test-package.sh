@@ -133,7 +133,8 @@ assert_archive_contents()
         "$package_name/uninstall.sh" \
         "$package_name/VERSION" \
         "$package_name/RELEASE" \
-        "$package_name/README.md"
+        "$package_name/README.md" \
+        "$package_name/LICENSE"
     do
         case "$contents" in
             *"$required"*) pass "package contains: $required" ;;
