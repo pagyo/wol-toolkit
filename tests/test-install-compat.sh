@@ -24,7 +24,7 @@ pass()
 fail()
 {
     FAIL=$((FAIL + 1))
-    printf 'FAIL: %s\n' "$1" >&2
+    printf '%sFAIL: %s%s\n' "${WOL_TEST_RED:-}" "$1" "${WOL_TEST_RESET:-}" >&2
 }
 
 # Compares expected $2 with actual $3; $1 is the assertion name.
@@ -39,7 +39,7 @@ check_equal()
         printf 'PASS: %s\n' "$check_equal_name"
     else
         FAIL=$((FAIL + 1))
-        printf 'FAIL: %s expected <%s>, got <%s>\n'             "$check_equal_name" "$check_equal_expected" "$check_equal_actual" >&2
+        printf '%sFAIL: %s expected <%s>, got <%s>%s\n' "${WOL_TEST_RED:-}" "$check_equal_name" "$check_equal_expected" "$check_equal_actual" "${WOL_TEST_RESET:-}" >&2
     fi
 }
 
@@ -61,7 +61,7 @@ check_equal "legacy hash: v1.3" "1.3" "$(identify_legacy_version ignored)"
 TEST_HASH="0000000000000000000000000000000000000000000000000000000000000000"
 if identify_legacy_version ignored >/dev/null 2>&1; then
     FAIL=$((FAIL + 1))
-    echo "FAIL: unknown legacy hash is rejected" >&2
+    printf '%sFAIL: unknown legacy hash is rejected%s\n' "${WOL_TEST_RED:-}" "${WOL_TEST_RESET:-}" >&2
 else
     PASS=$((PASS + 1))
     echo "PASS: unknown legacy hash is rejected"
@@ -89,14 +89,14 @@ for valid_version in 1.0 1.3 1.10 2.0.1; do
         printf 'PASS: valid version accepted: %s\n' "$valid_version"
     else
         FAIL=$((FAIL + 1))
-        printf 'FAIL: valid version accepted: %s\n' "$valid_version" >&2
+        printf '%sFAIL: valid version accepted: %s%s\n' "${WOL_TEST_RED:-}" "$valid_version" "${WOL_TEST_RESET:-}" >&2
     fi
 done
 
 for invalid_version in "" ".1" "1." "1..3" "v1.3" "1.x"; do
     if is_valid_version "$invalid_version"; then
         FAIL=$((FAIL + 1))
-        printf 'FAIL: invalid version rejected: <%s>\n' "$invalid_version" >&2
+        printf '%sFAIL: invalid version rejected: <%s>%s\n' "${WOL_TEST_RED:-}" "$invalid_version" "${WOL_TEST_RESET:-}" >&2
     else
         PASS=$((PASS + 1))
         printf 'PASS: invalid version rejected: <%s>\n' "$invalid_version"
@@ -109,14 +109,14 @@ for valid_release in 20261004 19991231; do
         printf 'PASS: valid release accepted: %s\n' "$valid_release"
     else
         FAIL=$((FAIL + 1))
-        printf 'FAIL: valid release accepted: %s\n' "$valid_release" >&2
+        printf '%sFAIL: valid release accepted: %s%s\n' "${WOL_TEST_RED:-}" "$valid_release" "${WOL_TEST_RESET:-}" >&2
     fi
 done
 
 for invalid_release in "" 2026104 202610040 abcdefgh 2026x004; do
     if is_valid_release "$invalid_release"; then
         FAIL=$((FAIL + 1))
-        printf 'FAIL: invalid release rejected: <%s>\n' "$invalid_release" >&2
+        printf '%sFAIL: invalid release rejected: <%s>%s\n' "${WOL_TEST_RED:-}" "$invalid_release" "${WOL_TEST_RESET:-}" >&2
     else
         PASS=$((PASS + 1))
         printf 'PASS: invalid release rejected: <%s>\n' "$invalid_release"
