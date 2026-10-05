@@ -79,18 +79,36 @@ read_metadata_file()
 }
 
 ##
-# Validates the numeric dotted version syntax accepted by installation compatibility code.
+# Validates an installed VERSION value.
+#
+# Current packages use MAJOR.MINOR.PATCH with an optional -rcN suffix.
+# Historical numeric dotted versions (for example 1.2) remain valid so that
+# known legacy/current installations can still be upgraded safely.
 #
 # Parameters:
 #   $1  Version string.
 # Returns:
-#   0 for a valid dotted numeric version; 1 otherwise.
+#   0 for a supported version; 1 otherwise.
 #
 is_valid_version()
 {
     is_valid_version_value="$1"
+    is_valid_version_base="$is_valid_version_value"
 
     case "$is_valid_version_value" in
+        *-rc*)
+            is_valid_version_base=${is_valid_version_value%-rc*}
+            is_valid_version_rc=${is_valid_version_value##*-rc}
+            case "$is_valid_version_rc" in
+                ""|*[!0-9]*|0) return 1 ;;
+            esac
+            ;;
+        *-*)
+            return 1
+            ;;
+    esac
+
+    case "$is_valid_version_base" in
         ""|.*|*.|*..*|*[!0-9.]*)
             return 1
             ;;
@@ -190,7 +208,12 @@ detect_installed_wol()
 }
 
 ##
-# Compares dotted numeric versions component by component.
+# Compares VERSION values by base version and then prerelease state.
+#
+# Ordering is:
+#   numeric base version first;
+#   for the same base: rc1 < rc2 < ... < final.
+# RELEASE is deliberately not considered here.
 #
 # Parameters:
 #   $1  Left version.
@@ -206,17 +229,44 @@ compare_versions()
     compare_versions_right="$2"
 
     awk -v left="$compare_versions_left" -v right="$compare_versions_right" '
+        function parse_version(value, side,    base, rc, count, part, i) {
+            base = value
+            rc = -1
+            if (value ~ /-rc[0-9]+$/) {
+                rc = value
+                sub(/^.*-rc/, "", rc)
+                base = value
+                sub(/-rc[0-9]+$/, "", base)
+            }
+
+            count = split(base, part, ".")
+            if (side == "left") {
+                left_count = count
+                left_rc = rc
+                for (i = 1; i <= count; i++) left_part[i] = part[i] + 0
+            } else {
+                right_count = count
+                right_rc = rc
+                for (i = 1; i <= count; i++) right_part[i] = part[i] + 0
+            }
+        }
+
         BEGIN {
-            left_count = split(left, left_part, ".")
-            right_count = split(right, right_part, ".")
+            parse_version(left, "left")
+            parse_version(right, "right")
             count = (left_count > right_count ? left_count : right_count)
 
             for (i = 1; i <= count; i++) {
-                left_value = (i <= left_count ? left_part[i] + 0 : 0)
-                right_value = (i <= right_count ? right_part[i] + 0 : 0)
+                left_value = (i <= left_count ? left_part[i] : 0)
+                right_value = (i <= right_count ? right_part[i] : 0)
                 if (left_value < right_value) { print -1; exit }
                 if (left_value > right_value) { print 1; exit }
             }
+
+            if (left_rc < 0 && right_rc >= 0) { print 1; exit }
+            if (left_rc >= 0 && right_rc < 0) { print -1; exit }
+            if (left_rc < right_rc) { print -1; exit }
+            if (left_rc > right_rc) { print 1; exit }
             print 0
         }
     '
@@ -228,7 +278,8 @@ compare_versions()
 # Globals:
 #   WOL_INSTALLED_VERSION, WOL_INSTALLED_RELEASE, TARGET_VERSION, TARGET_RELEASE
 # Returns:
-#   0 if installed is newer, or same VERSION with same/newer RELEASE; 1 otherwise.
+#   0 if installed VERSION is newer, or the VERSION is identical and the
+#   installed RELEASE is same/newer; 1 otherwise.
 #
 installed_is_same_or_newer()
 {
