@@ -9,11 +9,12 @@ fejlesztői döntés.
 
 ## 1. Felelősségi határ
 
-Kézzel a `VERSION` fájlban lévő programverziót kezeljük.
+Kézzel a repository `VERSION` fájljában lévő alap-programverziót kezeljük.
 
 A csomagkészítő automatikusan kezeli:
 
-- az RC sorszáma (`rc1`, `rc2`, ...);
+- az RC sorszáma (`rc1`, `rc2`, ...), és RC esetén ezt az elkészült
+  csomag saját `VERSION` értékéhez fűzi;
 - a `RELEASE` értéke, amely az adott csomag készítésének dátuma
   `YYYYMMDD` formátumban;
 - a disztribúciós archívum neve és tartalma;
@@ -58,17 +59,21 @@ háromkomponensű forma az új verziózási szabály.
 ## 3. Release candidate és végleges csomag
 
 Az RC ugyanannak a készülő programverziónak egy kiadásra jelölt példánya.
-Az RC sorszáma nem része a `VERSION` fájlnak.
+A repositoryban lévő, kézzel kezelt `VERSION` az alapverzió marad. A builder
+RC csomag készítésekor csak a staging/csomag `VERSION` fájljában egészíti ki
+ezt az automatikusan meghatározott RC-sorszámmal.
 
 Példa egy új funkciókat tartalmazó kiadási ciklusra:
 
 ```text
-VERSION = 1.4.0
+repository VERSION = 1.4.0
 
-1.4.0-rc1
-1.4.0-rc2
-1.4.0
+RC1 csomag VERSION = 1.4.0-rc1
+RC2 csomag VERSION = 1.4.0-rc2
+final csomag VERSION = 1.4.0
 ```
+
+A repository `VERSION` értéke mindhárom build során `1.4.0` marad.
 
 Ha az `1.4.0` stabil kiadása után hibát javítunk, először a `VERSION`
 értékét kézzel `1.4.1`-re emeljük. Ezután új RC-sorozat indul:
@@ -119,8 +124,9 @@ YYYYMMDD
 ```
 
 A `build-package.sh` ezt automatikusan az aktuális dátumra írja, de csak a
-teljes regressziós tesztkészlet sikeres lefutása után. A VERSION-t ezzel
-szemben nem módosítja. Ha a RELEASE ténylegesen megváltozott, a builder
+teljes regressziós tesztkészlet sikeres lefutása után. A repository VERSION
+fájlját ezzel szemben nem módosítja; az RC-utótag csak a csomag effektív
+VERSION értékébe kerül. Ha a RELEASE ténylegesen megváltozott, a builder
 külön Git commitban rögzíti. Ha már ugyanaz a dátum szerepel benne, felesleges
 üres commit nem készül.
 
@@ -132,7 +138,21 @@ Ugyanahhoz a VERSION értékhez ezért több csomag is tartozhat:
 1.4.0     r20261008
 ```
 
-## 6. Csomagnevek
+## 6. Frissítési sorrend
+
+A telepítő a kiadások frissességét hierarchikusan hasonlítja össze:
+
+1. először a numerikus alapverziót (`MAJOR.MINOR.PATCH`);
+2. azonos alapverziónál az RC/final állapotot, ahol
+   `rc1 < rc2 < rc3 < ... < final`;
+3. a `RELEASE` értékét csak akkor, ha a teljes effektív VERSION azonos.
+
+Például `1.4.0-rc2 r20261004` újabb, mint
+`1.4.0-rc1 r20991231`, és `1.4.0 r20261004` újabb, mint bármely
+`1.4.0-rcN`. Ugyanakkor két `1.4.0-rc2` csomag között már a RELEASE
+dönt.
+
+## 7. Csomagnevek
 
 RC csomag:
 
@@ -156,7 +176,7 @@ RC:    v1.4.0-rc1
 FINAL: v1.4.0
 ```
 
-## 7. A build-package.sh csomagolási feladata
+## 8. A build-package.sh csomagolási feladata
 
 A csomagkészítő:
 
@@ -167,7 +187,7 @@ A csomagkészítő:
 5. RC esetén a minden távoli repositoryban publikált tagekből meghatározza a következő RC-sorszámot;
 6. meghatározza az aktuális RELEASE dátumot;
 7. lefuttatja a teljes regressziós tesztkészletet;
-8. sikeres tesztek után kiírja a RELEASE értékét és összeállítja a staging könyvtárat;
+8. sikeres tesztek után kiírja a RELEASE értékét és összeállítja a staging könyvtárat; RC esetén a staging VERSION értéke `<VERSION>-rcN`, final esetén `<VERSION>`;
 9. beállítja a disztribúció fájljainak jogosultságait;
 10. létrehozza a `dist/` könyvtárban a `tar.gz` archívumot;
 11. ha a RELEASE megváltozott, Git commitban rögzíti;
@@ -186,7 +206,7 @@ A disztribúció futtatási, telepítési és felhasználói fájlokat tartalmaz
 A fejlesztői könyvtárak, például `.git`, `.idea`, `tests`, `docs` és
 `scripts` nem részei a telepíthető archívumnak.
 
-## 8. Interaktív és automatizált használat
+## 9. Interaktív és automatizált használat
 
 Normál használatkor nem kell kézzel `rc1`, `rc2` vagy `final` értéket megadni.
 A script interaktívan megkérdezi, milyen csomag készüljön:
@@ -213,7 +233,7 @@ sh scripts/build-package.sh --final
 Ezek a kapcsolók a kiadási állapotot választják ki; az RC sorszám továbbra is
 a Git tagekből származik.
 
-## 9. Példa teljes életciklusra
+## 10. Példa teljes életciklusra
 
 ```text
 1.3                 történeti stabil kiadás
@@ -244,15 +264,15 @@ VERSION kézzel -> 2.0.0
 2.0.0               új major stabil kiadás
 ```
 
-## 10. Helyi kiadás és publikálás határa
+## 11. Helyi kiadás és publikálás határa
 
 A csomagkészítő feladata egy konzisztens helyi kiadási állapot létrehozása:
 tesztelt archívum, RELEASE commit és az azt azonosító Git tag. Az RC tag azt
 jelenti, hogy az adott build kiadásra került release candidate-ként és
 átadható célrendszeres tesztelésre.
 
-A Git push és a GitHub Release publikálása külön marad. Így a builder nem
-végez hálózati műveletet, és nem jöhet létre olyan részleges állapot, hogy a
+A Git push és a GitHub Release publikálása külön marad. Így a builder nem végez távoli módosítást; csak read-only
+`git ls-remote` lekérdezéseket használ, és nem jöhet létre olyan részleges állapot, hogy a
 két beállított push cél közül csak az egyik kapta meg a kiadást.
 
 Ha egy RC még egyik távoli push repositoryba sem került fel, helyi
