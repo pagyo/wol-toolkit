@@ -257,6 +257,12 @@ RC1_TAG="v$TEST_VERSION-rc1"
     pass "RC build publishes rc1 tag to every push repository" ||
     fail "RC build publishes rc1 tag to every push repository"
 
+# The builder may create a RELEASE commit after the source-sync precondition.
+# It deliberately does not push main, so synchronize that release commit before
+# starting the next independent release transaction.
+git -C "$TEST_REPO" push -q "$REMOTE_ONE" main
+git -C "$TEST_REPO" push -q "$REMOTE_TWO" main
+
 # RC1 was published automatically, so the next successful RC build must use rc2.
 RC2_PACKAGE="wol-toolkit-$TEST_VERSION-rc2-r$TODAY"
 RC2_ARCHIVE="$TEST_REPO/dist/$RC2_PACKAGE.tar.gz"
@@ -276,6 +282,8 @@ esac
 RC2_TAG="v$TEST_VERSION-rc2"
 [ "$(git -C "$TEST_REPO" rev-parse "$RC2_TAG^{}" 2>/dev/null)" = "$AFTER_RC2" ] && pass "RC build creates local rc2 tag" || fail "RC build creates local rc2 tag"
 
+# RC2 did not create a RELEASE commit on the same day, so main is still
+# synchronized. The following synthetic tag models an interrupted publication.
 PARTIAL_TAG="v$TEST_VERSION-rc3"
 git -C "$TEST_REPO" tag "$PARTIAL_TAG"
 git -C "$TEST_REPO" push -q "$REMOTE_ONE" "$PARTIAL_TAG"
