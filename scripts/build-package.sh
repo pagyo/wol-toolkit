@@ -202,10 +202,41 @@ load_remote_release_tags()
         fi
         if [ -z "$release_reference" ]; then
             release_reference="$release_tmp"
+            release_reference_url="$release_url"
         elif ! cmp -s "$release_reference" "$release_tmp"; then
+            release_missing_tag=""
+            release_missing_url=""
+            release_extra_tag=""
+
+            while IFS="$(printf '\t')" read -r release_oid release_ref; do
+                [ -n "$release_ref" ] || continue
+                if ! awk -v ref="$release_ref" '$2 == ref { found = 1 } END { exit !found }' "$release_tmp"; then
+                    release_missing_tag=${release_ref#refs/tags/}
+                    release_missing_url="$release_url"
+                    break
+                fi
+            done < "$release_reference"
+
+            if [ -z "$release_missing_tag" ]; then
+                while IFS="$(printf '\t')" read -r release_oid release_ref; do
+                    [ -n "$release_ref" ] || continue
+                    if ! awk -v ref="$release_ref" '$2 == ref { found = 1 } END { exit !found }' "$release_reference"; then
+                        release_missing_tag=${release_ref#refs/tags/}
+                        release_missing_url="$release_reference_url"
+                        break
+                    fi
+                done < "$release_tmp"
+            fi
+
             rm -f "$release_tmp" "$release_reference"
             printf 'HIBA: a release tagek nem azonosak minden push repositoryban.\n' >&2
-            printf 'Ellenőrzés: git ls-remote --tags <repository> "%s"\n' "$release_pattern" >&2
+            if [ -n "$release_missing_tag" ]; then
+                printf 'A tag hianyzik innen: %s\n' "$release_missing_url" >&2
+                printf 'Javitas:\n  git push "%s" "%s"\n' "$release_missing_url" "$release_missing_tag" >&2
+            else
+                printf 'Azonos nevu tagek eltero objektumra mutatnak.\n' >&2
+                printf 'Ellenőrzés: git ls-remote --tags <repository> "%s"\n' "$release_pattern" >&2
+            fi
             exit 1
         else
             rm -f "$release_tmp"
