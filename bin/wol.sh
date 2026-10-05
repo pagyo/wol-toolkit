@@ -305,7 +305,7 @@ send_with_wakeonlan()
 }
 
 ##
-# Sends the WOL packet twice with etherwake.
+# Sends the WOL packet twice with etherwake or BusyBox ether-wake.
 #
 # Parameters:
 #   $1  Interface name; may be empty.
@@ -328,13 +328,13 @@ send_with_etherwake()
     [ "$DEBUG" = 1 ] && echo "WOL kuldo       : etherwake"
 
     if [ -n "$etherwake_interface_name" ]; then
-        etherwake -i "$etherwake_interface_name" "$etherwake_mac_address" || return 1
+        "$etherwake_command" -i "$etherwake_interface_name" "$etherwake_mac_address" || return 1
         sleep 1
-        etherwake -i "$etherwake_interface_name" "$etherwake_mac_address" || return 1
+        "$etherwake_command" -i "$etherwake_interface_name" "$etherwake_mac_address" || return 1
     else
-        etherwake "$etherwake_mac_address" || return 1
+        "$etherwake_command" "$etherwake_mac_address" || return 1
         sleep 1
-        etherwake "$etherwake_mac_address" || return 1
+        "$etherwake_command" "$etherwake_mac_address" || return 1
     fi
 }
 
@@ -404,12 +404,12 @@ send_wol()
         return $?
     fi
 
-    if have wakelan; then
+    if have ether-wake; then\n        send_with_etherwake "$send_wol_interface_name" "$send_wol_mac_address" ether-wake\n        return $?\n    fi\n\n    if have wakelan; then
         send_with_wakelan "$send_wol_mac_address"
         return $?
     fi
 
-    echo "HIBA: nincs WOL kuldo program (wakeonlan/etherwake/wakelan)." >&2
+    echo "HIBA: nincs WOL kuldo program (wakeonlan/etherwake/ether-wake/wakelan)." >&2
     return 1
 }
 
