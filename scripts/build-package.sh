@@ -255,7 +255,7 @@ choose_mode()
 # Derives RELEASE, package name and planned Git tag for the selected build.
 #
 # Globals:
-#   VERSION, MODE; sets RELEASE, CHANNEL, PACKAGE_NAME and PLANNED_TAG.
+#   VERSION, MODE; sets RELEASE, CHANNEL, PACKAGE_VERSION, PACKAGE_NAME and PLANNED_TAG.
 #
 # Returns:
 #   0 on success; exits with 1 if the final VERSION tag already exists.
@@ -275,12 +275,14 @@ prepare_package_identity()
     if [ "$MODE" = "rc" ]; then
         next_rc_number
         CHANNEL="rc$RC_NUMBER"
-        PACKAGE_NAME="wol-toolkit-$VERSION-$CHANNEL-r$RELEASE"
-        PLANNED_TAG="v$VERSION-$CHANNEL"
+        PACKAGE_VERSION="$VERSION-$CHANNEL"
+        PACKAGE_NAME="wol-toolkit-$PACKAGE_VERSION-r$RELEASE"
+        PLANNED_TAG="v$PACKAGE_VERSION"
     else
         CHANNEL="final"
-        PACKAGE_NAME="wol-toolkit-$VERSION-r$RELEASE"
-        PLANNED_TAG="v$VERSION"
+        PACKAGE_VERSION="$VERSION"
+        PACKAGE_NAME="wol-toolkit-$PACKAGE_VERSION-r$RELEASE"
+        PLANNED_TAG="v$PACKAGE_VERSION"
         if tag_exists "$PLANNED_TAG"; then
             LOCAL_TAG_REPLACE="yes"
         fi
@@ -295,14 +297,14 @@ prepare_package_identity()
 #   $1  Non-empty for automation mode, which skips the confirmation prompt.
 #
 # Globals:
-#   VERSION, CHANNEL, RELEASE, PACKAGE_NAME, PLANNED_TAG.
+#   VERSION, PACKAGE_VERSION, CHANNEL, RELEASE, PACKAGE_NAME, PLANNED_TAG.
 #
 # Returns:
 #   0 when confirmed/automated; exits successfully when the user cancels.
 #
 confirm_build()
 {
-    printf '\nVERSION : %s\n' "$VERSION"
+    printf '\nVERSION : %s\n' "$PACKAGE_VERSION"
     printf 'Típus   : %s\n' "$CHANNEL"
     printf 'RELEASE : %s\n' "$RELEASE"
     printf 'Csomag  : %s.tar.gz\n' "$PACKAGE_NAME"
@@ -369,7 +371,7 @@ cp "$BASE/lib/install-common.sh" "$STAGE_DIR/lib/install-common.sh"
 cp "$BASE/bash_completion/wol" "$STAGE_DIR/bash_completion/wol"
 cp "$BASE/install.sh" "$STAGE_DIR/install.sh"
 cp "$BASE/uninstall.sh" "$STAGE_DIR/uninstall.sh"
-cp "$BASE/VERSION" "$STAGE_DIR/VERSION"
+printf '%s\n' "$PACKAGE_VERSION" > "$STAGE_DIR/VERSION"
 cp "$BASE/RELEASE" "$STAGE_DIR/RELEASE"
 cp "$BASE/README.md" "$STAGE_DIR/README.md"
 
