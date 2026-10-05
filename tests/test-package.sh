@@ -178,7 +178,7 @@ else
     pass "unsynchronized release source blocks build"
 fi
 case "$SOURCE_MISMATCH_OUTPUT" in
-    *"nincs minden repositoryban szinkronban"*"$REMOTE_ONE"*"$REMOTE_TWO"* "nem pushol automatikusan"*)
+    *"nincs minden repositoryban szinkronban"*"$REMOTE_ONE"*"$REMOTE_TWO"* "main ágat nem pusholja automatikusan"*)
         pass "source mismatch reports remotes and manual synchronization"
         ;;
     *)
@@ -224,11 +224,11 @@ case "$RC1_OUTPUT" in
         ;;
 esac
 case "$RC1_OUTPUT" in
-    *"Git push nem történt."*"A push-t szándékosan kézzel kell kiadni"*)
-        pass "RC output explains manual push safety boundary"
+    *"A main ág pusholása nem történt."*"A release tag automatikusan publikálódott"*)
+        pass "RC output reports automatic tag publication"
         ;;
     *)
-        fail "RC output explains manual push safety boundary"
+        fail "RC output reports automatic tag publication"
         ;;
 esac
 
@@ -251,6 +251,11 @@ RC1_TAG="v$TEST_VERSION-rc1"
 [ "$(git -C "$TEST_REPO" rev-parse "$RC1_TAG^{}" 2>/dev/null)" = "$AFTER_RC1" ] &&
     pass "RC build creates local rc1 tag on release commit" ||
     fail "RC build creates local rc1 tag on release commit"
+
+[ -n "$(git -C "$REMOTE_ONE" rev-parse -q --verify "refs/tags/$RC1_TAG" 2>/dev/null)" ] &&
+[ -n "$(git -C "$REMOTE_TWO" rev-parse -q --verify "refs/tags/$RC1_TAG" 2>/dev/null)" ] &&
+    pass "RC build publishes rc1 tag to every push repository" ||
+    fail "RC build publishes rc1 tag to every push repository"
 
 # A local-only rc1 is not published: rebuilding reuses rc1 and replaces its tag.
 FIRST_RC1_TARGET=$(git -C "$TEST_REPO" rev-parse "$RC1_TAG^{}")
