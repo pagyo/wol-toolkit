@@ -145,7 +145,9 @@ case "$CHOICE_OUTPUT" in
 esac
 [ ! -s "$GH_LOG" ] && pass "package selection test causes no GitHub operation" || fail "package selection test causes no GitHub operation"
 
-if run_publisher >/dev/null 2>&1; then pass "valid RC publication succeeds"; else fail "valid RC publication succeeds"; fi
+if FIRST_OUTPUT=$(run_publisher 2>&1); then pass "valid RC publication succeeds"; else fail "valid RC publication succeeds"; fi
+FIRST_URL_COUNT=$(printf '%s\n' "$FIRST_OUTPUT" | grep -c "^https://github.com/pagyo/wol-toolkit/releases/tag/$TAG$" || true)
+[ "$FIRST_URL_COUNT" -eq 1 ] && pass "new release prints GitHub URL exactly once" || fail "new release prints GitHub URL exactly once"
 grep -q "release create $TAG .*--prerelease" "$GH_LOG" &&
     pass "RC creates a prerelease" || fail "RC creates a prerelease"
 grep -q "release upload $TAG $ARCHIVE" "$GH_LOG" &&
@@ -158,7 +160,9 @@ FAKE_RELEASE_EXISTS=1
 printf '%s|sha256:%s\n' "$PACKAGE.tar.gz" "$SHA" >> "$GH_ASSETS"
 MANIFEST_SHA=$(sha256sum "$MANIFEST" | awk '{ print $1 }')
 printf '%s|sha256:%s\n' "$PACKAGE.release" "$MANIFEST_SHA" >> "$GH_ASSETS"
-if run_publisher >/dev/null 2>&1; then pass "existing release and asset are retry-safe"; else fail "existing release and asset are retry-safe"; fi
+if RETRY_OUTPUT=$(run_publisher 2>&1); then pass "existing release and asset are retry-safe"; else fail "existing release and asset are retry-safe"; fi
+RETRY_URL_COUNT=$(printf '%s\n' "$RETRY_OUTPUT" | grep -c "^https://github.com/pagyo/wol-toolkit/releases/tag/$TAG$" || true)
+[ "$RETRY_URL_COUNT" -eq 1 ] && pass "retry prints GitHub URL exactly once" || fail "retry prints GitHub URL exactly once"
 if grep -q "release create" "$GH_LOG"; then fail "retry does not recreate release"; else pass "retry does not recreate release"; fi
 if grep -q "release upload" "$GH_LOG"; then fail "retry does not reupload asset"; else pass "retry does not reupload asset"; fi
 unset FAKE_RELEASE_EXISTS
