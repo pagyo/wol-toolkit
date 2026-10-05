@@ -368,9 +368,10 @@ elkészítése, a VERSION/RELEASE release-identitás rögzítése, a release tag
 létrehozása és a tag automatikus publikálása az `origin` összes beállított
 push repositoryjába.
 
-A GitHub Release létrehozása és a kész `.tar.gz` archívum release assetként
-való feltöltése külön `scripts/publish-package.sh` feladata lesz. A
-publikáló script kizárólag már elkészült kiadást publikálhat: nem módosíthatja
+A GitHub Release létrehozása, valamint a kész `.tar.gz` archívum és a
+`.release` manifest release assetként való feltöltése a külön
+`scripts/publish-package.sh` feladata. A publikáló script kizárólag már
+elkészült kiadást publikálhat: nem módosíthatja
 a VERSION vagy RELEASE metaadatot, nem készíthet release commitot vagy új
 release taget, és meglévő taget nem mozgathat vagy írhat felül.
 
@@ -381,7 +382,14 @@ nem futtatjuk újra a `build-package.sh` scriptet: egy új package build RC
 esetén új RC-sorszámot jelenthet, final után pedig a végleges tag miatt eleve
 tiltott.
 
-Az RC csomag GitHubon pre-release, a final csomag normál release. A build és
-publikáció által közösen használt, mellékhatásmentes release-segédfüggvények
-külön közös shell modulba emelhetők, de a két tranzakció felelőssége ettől
-függetlenül külön marad.
+Az RC csomag GitHubon pre-release, a final csomag normál release. A publisher
+az assetek sikeres feltöltése és digest-ellenőrzése után eltávolítja a
+megtartási szabály szerint felülírt GitHub Release-eket, de Git taget soha nem
+töröl. RC publikálás csak ugyanazon alapverzió régebbi RC Release-eit érinti;
+final publikálás ugyanazon MAJOR.MINOR ág korábbi finaljait és a jelenlegi
+vagy korábbi patch-ek RC-it takaríthatja. Újabb patch, más MINOR vagy más
+MAJOR Release-e érintetlen marad.
+
+A build és publikáció által közösen használt, mellékhatásmentes
+release-segédfüggvények külön közös shell modulba emelhetők, de a két
+tranzakció felelőssége ettől függetlenül külön marad.
