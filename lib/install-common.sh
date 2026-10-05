@@ -235,6 +235,7 @@ compare_versions()
             if (value ~ /-rc[0-9]+$/) {
                 rc = value
                 sub(/^.*-rc/, "", rc)
+                rc = rc + 0
                 base = value
                 sub(/-rc[0-9]+$/, "", base)
             }
