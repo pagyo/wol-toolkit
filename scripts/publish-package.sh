@@ -212,8 +212,19 @@ cleanup_superseded_releases()
         [ "$old_tag" != "$TAG" ] || continue
 
         old_fields=$(printf '%s\n' "$old_tag" | awk '
-            match($0, /^v([0-9]+)\.([0-9]+)\.([0-9]+)(-rc([1-9][0-9]*))?$/, m) {
-                printf "%d %d %d %s\n", m[1], m[2], m[3], m[5]
+            /^v[0-9]+\.[0-9]+\.[0-9]+-rc[1-9][0-9]*$/ {
+                value = $0
+                sub(/^v/, "", value)
+                split(value, part, /[.-]/)
+                sub(/^rc/, "", part[4])
+                printf "%d %d %d %d\n", part[1], part[2], part[3], part[4]
+                next
+            }
+            /^v[0-9]+\.[0-9]+\.[0-9]+$/ {
+                value = $0
+                sub(/^v/, "", value)
+                split(value, part, /\./)
+                printf "%d %d %d\n", part[1], part[2], part[3]
             }')
         [ -n "$old_fields" ] || continue
 
