@@ -19,8 +19,6 @@ Az elkészült megoldások tartós dokumentációja a `DESIGN.md`, a
 - A GitHub repository nyilvános kiadásra való előkészítése az első végleges
   WOL Toolkit kiadás előtt: README, licenc és telepítési dokumentáció
   ellenőrzése/kiegészítése.
-- Külön `scripts/publish-package.sh` készítése a már elkészült és taggelt
-  kiadás GitHub-publikálására; a script ne indítsa újra a package buildet.
 - GitHub Release automatikus létrehozása a már publikált release taghez.
 - A kész `.tar.gz` csomag automatikus feltöltése GitHub Release assetként;
   a csomag ne kerüljön Git commitba.
