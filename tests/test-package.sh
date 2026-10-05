@@ -25,6 +25,8 @@ prepare_test_remotes()
     git -C "$TEST_REPO" remote add origin "$REMOTE_ONE"
     git -C "$TEST_REPO" remote set-url --add --push origin "$REMOTE_ONE"
     git -C "$TEST_REPO" remote set-url --add --push origin "$REMOTE_TWO"
+    git -C "$TEST_REPO" push -q "$REMOTE_ONE" main
+    git -C "$TEST_REPO" push -q "$REMOTE_TWO" main
 }
 
 publish_test_tag()
@@ -165,6 +167,27 @@ else
 fi
 git -C "$TEST_REPO" checkout -- README.md
 
+# Release source must already be present at the exact same main commit in every
+# configured push repository. The builder reports the mismatch but never pushes.
+printf '\n# source synchronization test\n' >> "$TEST_REPO/README.md"
+git -C "$TEST_REPO" add README.md
+git -C "$TEST_REPO" commit -q -m "test: source ahead of release remotes"
+if SOURCE_MISMATCH_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc 2>&1); then
+    fail "unsynchronized release source blocks build"
+else
+    pass "unsynchronized release source blocks build"
+fi
+case "$SOURCE_MISMATCH_OUTPUT" in
+    *"nincs minden repositoryban szinkronban"*"$REMOTE_ONE"*"$REMOTE_TWO"* "nem pushol automatikusan"*)
+        pass "source mismatch reports remotes and manual synchronization"
+        ;;
+    *)
+        fail "source mismatch reports remotes and manual synchronization"
+        ;;
+esac
+git -C "$TEST_REPO" push -q "$REMOTE_ONE" main
+git -C "$TEST_REPO" push -q "$REMOTE_TWO" main
+
 # No RC tags yet: rc1 is built, RELEASE is committed, and the local tag is created.
 RC1_PACKAGE="wol-toolkit-$TEST_VERSION-rc1-r$TODAY"
 RC1_ARCHIVE="$TEST_REPO/dist/$RC1_PACKAGE.tar.gz"
@@ -234,6 +257,8 @@ FIRST_RC1_TARGET=$(git -C "$TEST_REPO" rev-parse "$RC1_TAG^{}")
 printf '\n# local rebuild marker\n' >> "$TEST_REPO/README.md"
 git -C "$TEST_REPO" add README.md
 git -C "$TEST_REPO" commit -q -m "test: change source before local RC rebuild"
+git -C "$TEST_REPO" push -q "$REMOTE_ONE" main
+git -C "$TEST_REPO" push -q "$REMOTE_TWO" main
 REBUILD_HEAD=$(git -C "$TEST_REPO" rev-parse HEAD)
 RC1_REBUILD_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc)
 [ "$(git -C "$TEST_REPO" rev-parse "$RC1_TAG^{}")" = "$REBUILD_HEAD" ] &&
@@ -328,6 +353,8 @@ fi
 printf '%s\n' "1.4" > "$TEST_REPO/VERSION"
 git -C "$TEST_REPO" add VERSION
 git -C "$TEST_REPO" commit -q -m "test: invalid two-component version"
+git -C "$TEST_REPO" push -q "$REMOTE_ONE" main
+git -C "$TEST_REPO" push -q "$REMOTE_TWO" main
 if WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc >/dev/null 2>&1; then
     fail "invalid two-component VERSION is rejected"
 else
@@ -337,6 +364,8 @@ fi
 printf '%s\n' "1.4.x" > "$TEST_REPO/VERSION"
 git -C "$TEST_REPO" add VERSION
 git -C "$TEST_REPO" commit -q -m "test: invalid non-numeric version"
+git -C "$TEST_REPO" push -q "$REMOTE_ONE" main
+git -C "$TEST_REPO" push -q "$REMOTE_TWO" main
 if WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc >/dev/null 2>&1; then
     fail "non-numeric VERSION is rejected"
 else
