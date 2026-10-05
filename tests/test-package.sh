@@ -299,7 +299,7 @@ BROKEN_REMOTE="$TEST_ROOT/missing-remote.git"
 git -C "$TEST_REPO" remote set-url --add --push origin "$BROKEN_REMOTE"
 if UNREACHABLE_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc 2>&1); then fail "unreachable push target blocks release build"; else pass "unreachable push target blocks release build"; fi
 case "$UNREACHABLE_OUTPUT" in
-    *"HIBA:"*"git ls-remote --tags"*"$BROKEN_REMOTE"*) pass "unreachable remote error includes inspection command" ;;
+    *"HIBA:"*"git ls-remote"*"$BROKEN_REMOTE"*"refs/heads/main"*) pass "unreachable remote error includes inspection command" ;;
     *) fail "unreachable remote error includes inspection command" ;;
 esac
 git -C "$TEST_REPO" remote set-url --delete --push origin "$BROKEN_REMOTE"
