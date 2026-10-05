@@ -323,7 +323,10 @@ Ha a RELEASE dátuma már megegyezik az aktuális nappal, üres commit nem kész
 
 A builder szándékosan nem hajt végre `git push` műveletet. Az `origin`
 összes push URL-jét azonban read-only `git ls-remote` lekérdezéssel
-ellenőrzi. Az RC-sorszámot kizárólag a minden push célon azonosan publikált
+ellenőrzi. A release build csak akkor indulhat el, ha a helyi `HEAD` pontosan
+megegyezik minden push repository `main` ágával. Eltérés vagy elérhetetlen
+repository esetén a builder leáll; a forrás szinkronizálása tudatosan kézi
+művelet marad. Az RC-sorszámot kizárólag a minden push célon azonosan publikált
 tagek fogyasztják. A csak helyi RC tag még felülírható ugyanazzal az
 RC-számmal; ezt a builder csak a sikeres új build végén cseréli le.
 
