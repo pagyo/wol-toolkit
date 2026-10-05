@@ -57,7 +57,7 @@ pass() { PASS=$((PASS + 1)); printf 'PASS: %s\n' "$1"; }
 # Returns:
 #   0.
 #
-fail() { FAIL=$((FAIL + 1)); printf 'FAIL: %s\n' "$1" >&2; }
+fail() { FAIL=$((FAIL + 1)); printf '%sFAIL: %s%s\n' "${WOL_TEST_RED:-}" "$1" "${WOL_TEST_RESET:-}" >&2; }
 
 ##
 # Removes the isolated repository used by the package tests.
@@ -152,7 +152,7 @@ assert_archive_contents()
 }
 
 git -C "$BASE" rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
-    echo "FAIL: package tests require a Git repository" >&2
+    printf '%sFAIL: package tests require a Git repository%s\n' "${WOL_TEST_RED:-}" "${WOL_TEST_RESET:-}" >&2
     exit 1
 }
 
