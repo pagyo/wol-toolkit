@@ -359,18 +359,18 @@ VERSION kézzel -> 2.0.0
 
 ## 12. Kiadás és publikálás határa
 
-A csomagkészítő feladata egy konzisztens helyi kiadási állapot létrehozása:
-tesztelt archívum, RELEASE commit és az azt azonosító Git tag. Az RC tag azt
-jelenti, hogy az adott build kiadásra került release candidate-ként és
-átadható célrendszeres tesztelésre.
+A csomagkészítő egyetlen sikeres release-folyamatként kezeli a tesztelt
+archívum, a szükséges RELEASE commit és a release tag létrehozását. A build
+előtt minden beállított push repository `main` ágának pontosan a helyi
+`HEAD`-en kell állnia; ezt a builder ellenőrzi, de a `main` ágat nem
+pusholja.
 
-A Git push és a GitHub Release publikálása külön marad. Így a builder nem végez távoli módosítást; csak read-only
-`git ls-remote` lekérdezéseket használ, és nem jöhet létre olyan részleges állapot, hogy a
-két beállított push cél közül csak az egyik kapta meg a kiadást.
+A sikeresen elkészült release taget a builder automatikusan pusholja minden
+beállított push repositoryba. Ha ez minden célon sikerül, az RC vagy final
+kiadás publikáltnak számít. Egy már publikált RC taget nem írunk át: ha később
+hiba derül ki benne, javítás után a következő RC-sorszám következik.
 
-Ha egy RC még egyik távoli push repositoryba sem került fel, helyi
-próbakiadásnak számít: javítás után ugyanazzal az RC-számmal újraépíthető,
-és a helyi tag lecserélhető. Ha a tag már minden távoli push repositoryban
-megtalálható, publikált RC-nek számít, ezért nem írjuk át; a következő build
-a következő RC-számot használja. Részleges publikálás esetén a builder
-leáll, és konkrét javító push-parancsot ad.
+Ha a tag push csak a repositoryk egy részén sikerül, részleges publikálási
+állapot keletkezik. A következő build ezt felismeri, leáll, és megmutatja a
+hiányzó repositoryhoz szükséges javító push-parancsot. Így a már publikált
+taget nem írjuk felül, és az RC-sorszám története megmarad.
