@@ -87,8 +87,8 @@ case "$1 $2" in
         ;;
 esac
 if [ "$1" = api ]; then
-    case "$2" in
-        *"/releases?per_page=100")
+    case "$*" in
+        *"/releases?per_page=100"*)
             cat "$GH_RELEASES"
             exit 0
             ;;
