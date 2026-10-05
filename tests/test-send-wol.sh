@@ -183,6 +183,18 @@ EOF
 expect_eq "etherwake: interface and duplicate send" "$expected" "$(cat "$CALLS")"
 
 reset_fakes
+make_fake ether-wake 'printf "ether-wake %s\\n" "$*" >> "$CALLS"'
+run_wol
+status=$?
+expect_eq "ether-wake: exit status" "0" "$status"
+expected=$(cat <<'EOF'
+ether-wake -i eth0 AA:BB:CC:DD:EE:01
+ether-wake -i eth0 AA:BB:CC:DD:EE:01
+EOF
+)
+expect_eq "ether-wake: BusyBox interface and duplicate send" "$expected" "$(cat "$CALLS")"
+
+reset_fakes
 make_fake wakelan 'printf "wakelan %s\n" "$*" >> "$CALLS"'
 run_wol
 status=$?
