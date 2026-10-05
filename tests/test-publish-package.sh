@@ -13,7 +13,7 @@ TEST_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/wol-publish-test.XXXXXX") || exit 1
 trap 'rm -rf "$TEST_ROOT"' EXIT HUP INT TERM
 
 pass() { PASS=$((PASS + 1)); printf 'PASS: %s\n' "$1"; }
-fail() { FAIL=$((FAIL + 1)); printf 'FAIL: %s\n' "$1" >&2; }
+fail() { FAIL=$((FAIL + 1)); printf '%sFAIL: %s%s\n' "${WOL_TEST_RED:-}" "$1" "${WOL_TEST_RESET:-}" >&2; }
 
 REPO="$TEST_ROOT/repo"
 REMOTE_ONE="$TEST_ROOT/remote-one.git"
