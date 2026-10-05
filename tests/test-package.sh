@@ -199,6 +199,23 @@ else
     printf '%s\n' "$RC1_OUTPUT" >&2
 fi
 assert_archive_contents "$RC1_PACKAGE" "$RC1_ARCHIVE"
+RC1_MANIFEST="$TEST_REPO/dist/$RC1_PACKAGE.release"
+if awk -v mode=validate -f "$TEST_REPO/scripts/lib/release-manifest.awk" "$RC1_MANIFEST"; then
+    pass "RC release manifest validates"
+else
+    fail "RC release manifest validates"
+fi
+[ "$(awk -v mode=get -v key=VERSION -f "$TEST_REPO/scripts/lib/release-manifest.awk" "$RC1_MANIFEST")" = "$TEST_VERSION-rc1" ] &&
+    pass "RC manifest contains effective VERSION" ||
+    fail "RC manifest contains effective VERSION"
+[ "$(awk -v mode=get -v key=TYPE -f "$TEST_REPO/scripts/lib/release-manifest.awk" "$RC1_MANIFEST")" = "rc" ] &&
+    pass "RC manifest identifies pre-release type" ||
+    fail "RC manifest identifies pre-release type"
+RC1_MANIFEST_SHA=$(awk -v mode=get -v key=SHA256 -f "$TEST_REPO/scripts/lib/release-manifest.awk" "$RC1_MANIFEST")
+RC1_ACTUAL_SHA=$(sha256sum "$RC1_ARCHIVE" | awk '{ print $1 }')
+[ "$RC1_MANIFEST_SHA" = "$RC1_ACTUAL_SHA" ] &&
+    pass "RC manifest SHA256 matches archive" ||
+    fail "RC manifest SHA256 matches archive"
 RC1_ARCHIVE_VERSION=$(tar -xOf "$RC1_ARCHIVE" "$RC1_PACKAGE/VERSION")
 [ "$RC1_ARCHIVE_VERSION" = "$TEST_VERSION-rc1" ] &&
     pass "RC package embeds rc1 in VERSION" ||
@@ -320,6 +337,20 @@ fi
 [ -f "$FINAL_ARCHIVE" ] &&
     pass "final package created without channel marker" ||
     fail "final package created without channel marker"
+FINAL_MANIFEST="$TEST_REPO/dist/$FINAL_PACKAGE.release"
+if awk -v mode=validate -f "$TEST_REPO/scripts/lib/release-manifest.awk" "$FINAL_MANIFEST"; then
+    pass "final release manifest validates"
+else
+    fail "final release manifest validates"
+fi
+[ "$(awk -v mode=get -v key=TYPE -f "$TEST_REPO/scripts/lib/release-manifest.awk" "$FINAL_MANIFEST")" = "final" ] &&
+    pass "final manifest identifies final type" ||
+    fail "final manifest identifies final type"
+FINAL_MANIFEST_SHA=$(awk -v mode=get -v key=SHA256 -f "$TEST_REPO/scripts/lib/release-manifest.awk" "$FINAL_MANIFEST")
+FINAL_ACTUAL_SHA=$(sha256sum "$FINAL_ARCHIVE" | awk '{ print $1 }')
+[ "$FINAL_MANIFEST_SHA" = "$FINAL_ACTUAL_SHA" ] &&
+    pass "final manifest SHA256 matches archive" ||
+    fail "final manifest SHA256 matches archive"
 FINAL_ARCHIVE_VERSION=$(tar -xOf "$FINAL_ARCHIVE" "$FINAL_PACKAGE/VERSION")
 [ "$FINAL_ARCHIVE_VERSION" = "$TEST_VERSION" ] &&
     pass "final package embeds base VERSION" ||
