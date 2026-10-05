@@ -14,6 +14,7 @@
 - [10. Interaktív és automatizált használat](#10-interaktív-és-automatizált-használat)
 - [11. Példa teljes életciklusra](#11-példa-teljes-életciklusra)
 - [12. Kiadás és publikálás határa](#12-kiadás-és-publikálás-határa)
+- [13. GitHub Release publikálása](#13-github-release-publikálása)
 
 Ez a dokumentum a `scripts/build-package.sh` feladatát és a WOL Toolkit
 kiadási csomagjainál használt verziózási szabályokat rögzíti.
@@ -38,8 +39,9 @@ A csomagkészítő automatikusan kezeli:
 
 A `main` ág pusholása továbbra is kézi lépés. A release tag publikálása viszont
 a builder része: a sikeres build végén automatikusan pusholja a taget az összes
-beállított push repositoryba. A GitHub Release és a csomag release assetként
-való feltöltése még tervezett, külön fejlesztési feladat.
+beállított push repositoryba. A GitHub Release és a csomag release assetként való feltöltése külön
+publikációs tranzakció; ezt a tervezett `scripts/publish-package.sh` végzi,
+nem a package builder.
 
 ## 2. Programverzió: MAJOR.MINOR.PATCH
 
@@ -395,3 +397,28 @@ Ha a tag push csak a repositoryk egy részén sikerül, részleges publikálási
 állapot keletkezik. A következő build ezt felismeri, leáll, és megmutatja a
 hiányzó repositoryhoz szükséges javító push-parancsot. Így a már publikált
 taget nem írjuk felül, és az RC-sorszám története megmarad.
+
+
+## 13. GitHub Release publikálása
+
+A package build és a GitHub publikáció tudatosan külön folyamat. A
+`build-package.sh` sikeres befejezése után a kiadás identitása már végleges:
+az archívum elkészült, VERSION és RELEASE értéke rögzített, a hozzá tartozó
+Git tag létrejött és minden beállított Git push repositoryba publikálódott.
+
+A későbbi `publish-package.sh` ebből a már elkészült állapotból dolgozik.
+Feladata a csomag és a hozzá tartozó tag konzisztenciájának ellenőrzése, a
+GitHub Release létrehozása, valamint pontosan a már elkészült `.tar.gz`
+archívum feltöltése release assetként. RC esetén pre-release, final esetén
+normál release készül.
+
+A publikáló script nem változtathat VERSION vagy RELEASE értéket, nem
+commitolhat, nem hozhat létre új release taget, nem mozgathat taget és nem
+indíthat package buildet. Ha a publikáció valamelyik lépése hibázik, a
+`publish-package.sh` ugyanarra a tagre és ugyanarra az archívumra
+újrafuttatható. A már sikeres részlépéseket fel kell ismernie, és biztonságosan
+folytatnia kell a hiányzó lépésekkel.
+
+Ez különösen RC-nél fontos: egy GitHub-publikációs hiba miatt nem készítünk
+következő RC-t. A következő RC csak akkor indokolt, ha maga a kiadás tartalma
+változik.
