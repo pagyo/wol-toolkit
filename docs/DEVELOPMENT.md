@@ -94,32 +94,36 @@ A GitHub publikációt külön, újrafuttatható publikáló script végzi.
 ## 6. GitHub CLI telepítése Linux Minten
 
 A GitHub Release publikálásához a fejlesztőgépen a GitHub hivatalos CLI
-csomagját használjuk. Linux Minten a GitHub hivatalos APT repositoryja
-ajánlott a disztribúció esetleg régi gh csomagja helyett.
+csomagját használjuk. A **gh kötelező függősége a GitHub-publikációs
+fejlesztői eszköznek**, de nem függősége a telepített WOL parancsnak vagy a
+célgépeknek.
+
+Linux Minten nem a disztribúció esetleg régi gh csomagjára támaszkodunk.
+A repository **scripts/install-gh.sh** segédscriptje beállítja a GitHub
+hivatalos APT repositoryját, majd onnan telepíti vagy frissíti a gh csomagot
+az adott repositoryban elérhető aktuális verzióra.
+
+Friss fejlesztőgép előkészítése, illetve a gh későbbi frissítése ugyanazzal a
+paranccsal történik:
 
 ~~~sh
-(type -p wget >/dev/null || (sudo apt update && sudo apt install wget -y)) \
-    && sudo mkdir -p -m 755 /etc/apt/keyrings \
-    && out=$(mktemp) \
-    && wget -nv -O"$out" https://cli.github.com/packages/githubcli-archive-keyring.gpg \
-    && cat "$out" | sudo tee /etc/apt/keyrings/githubcli-archive-keyring.gpg >/dev/null \
-    && rm -f "$out" \
-    && sudo chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
-    && sudo mkdir -p -m 755 /etc/apt/sources.list.d \
-    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
-       | sudo tee /etc/apt/sources.list.d/github-cli.list >/dev/null \
-    && sudo apt update \
-    && sudo apt install gh -y
+sh scripts/install-gh.sh
+~~~
 
+A script Debian/Ubuntu/Linux Mint APT környezetre készült. Ellenőrzi az APT
+és dpkg jelenlétét, szükség esetén telepíti a wget programot, telepíti a
+GitHub repository aláírókulcsát és APT forrását, majd apt-get segítségével
+telepíti/frissíti a gh csomagot. Rootként közvetlenül, normál
+felhasználóként sudo segítségével dolgozik.
+
+A végén kiírja a ténylegesen telepített verziót. Külön ellenőrzés:
+
+~~~sh
 gh --version
 ~~~
 
-Frissítés:
-
-~~~sh
-sudo apt update
-sudo apt install gh
-~~~
+A telepítő szándékosan nem végzi el a GitHub-fiók hitelesítését; az
+felhasználói művelet.
 
 ## 7. GitHub CLI hitelesítése
 
