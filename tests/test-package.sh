@@ -189,6 +189,34 @@ esac
 git -C "$TEST_REPO" push -q "$REMOTE_ONE" main
 git -C "$TEST_REPO" push -q "$REMOTE_TWO" main
 
+# A successful full test marker for the current commit lets the builder skip
+# its redundant internal test run. A different commit must not be accepted.
+TEST_GIT_DIR=$(git -C "$TEST_REPO" rev-parse --git-dir)
+case "$TEST_GIT_DIR" in
+    /*) ;;
+    *) TEST_GIT_DIR="$TEST_REPO/$TEST_GIT_DIR" ;;
+esac
+git -C "$TEST_REPO" rev-parse HEAD > "$TEST_GIT_DIR/wol-last-full-test"
+if SKIP_TEST_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc 2>&1); then
+    case "$SKIP_TEST_OUTPUT" in
+        *"Teljes teszt kihagyva: ezt a commitot már sikeresen teszteltük"*)
+            pass "tested HEAD skips redundant build test run"
+            ;;
+        *)
+            fail "tested HEAD skips redundant build test run"
+            ;;
+    esac
+else
+    fail "tested HEAD remains buildable"
+fi
+
+# Remove artifacts/tag created by this probe and restore release remotes so the
+# existing rc1 transaction below still tests the normal path.
+git -C "$TEST_REPO" tag -d "v$TEST_VERSION-rc1" >/dev/null 2>&1 || true
+git -C "$REMOTE_ONE" update-ref -d "refs/tags/v$TEST_VERSION-rc1"
+git -C "$REMOTE_TWO" update-ref -d "refs/tags/v$TEST_VERSION-rc1"
+rm -rf "$TEST_REPO/dist"
+
 # No RC tags yet: rc1 is built, RELEASE is committed, and the local tag is created.
 RC1_PACKAGE="wol-toolkit-$TEST_VERSION-rc1-r$TODAY"
 RC1_ARCHIVE="$TEST_REPO/dist/$RC1_PACKAGE.tar.gz"
