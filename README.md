@@ -25,9 +25,9 @@ A gép MAC-címei az `/etc/hosts` sor végén, a `#` utáni megjegyzésben
 tárolhatók.
 
 ```text
-192.168.1.100  napsugar  # 00:11:32:64:14:99
-192.168.1.101  camera    # wifi: 94:F8:27:5F:5C:E4
-192.168.1.201  piros     # 00:26:B9:0B:DC:66, wifi: 70:1A:04:68:D2:DB
+192.0.2.10  desktop  # 02:00:00:00:00:10
+192.0.2.11  laptop   # wifi: 02:00:00:00:00:11
+192.0.2.12  server   # 02:00:00:00:00:12, wifi: 02:00:00:00:00:13
 ```
 
 A MAC-ek sorrendje nem kötött. Minden megtalált MAC alapértelmezésben Ethernet
@@ -74,8 +74,8 @@ hagyja.
 
 ```sh
 wol
-wol napsugar
-wol --debug napsugar
+wol desktop
+wol --debug desktop
 wol --version
 ```
 
