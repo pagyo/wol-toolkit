@@ -11,6 +11,7 @@ BEGIN {
     required["VERSION"] = 1
     required["RELEASE"] = 1
     required["TAG"] = 1
+    required["COMMIT"] = 1
     required["TYPE"] = 1
     required["ARCHIVE"] = 1
     required["SHA256"] = 1
@@ -82,6 +83,9 @@ function validate_values(    expected_tag, expected_archive) {
 
     if (value["TYPE"] != "rc" && value["TYPE"] != "final")
         fail("invalid TYPE")
+
+    if (value["COMMIT"] !~ /^[0-9a-f][0-9a-f]*$/ || (length(value["COMMIT"]) != 40 && length(value["COMMIT"]) != 64))
+        fail("invalid COMMIT")
 
     if (value["SHA256"] !~ /^[0-9a-f][0-9a-f]*$/ || length(value["SHA256"]) != 64)
         fail("invalid SHA256")
