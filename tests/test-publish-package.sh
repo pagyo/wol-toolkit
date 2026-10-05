@@ -109,6 +109,42 @@ run_publisher()
         sh "$REPO/scripts/publish-package.sh" "$MANIFEST"
 }
 
+# The interactive package list must use numeric RC ordering rather than shell
+# glob / lexical filename ordering. rc10 and rc11 are the regression boundary.
+for rc_number in 8 9 10 11; do
+    choice_version="9.8.7-rc$rc_number"
+    choice_package="wol-toolkit-$choice_version-r$RELEASE"
+    choice_archive="$REPO/dist/$choice_package.tar.gz"
+    choice_manifest="$REPO/dist/$choice_package.release"
+    printf 'choice archive %s\n' "$rc_number" > "$choice_archive"
+    choice_sha=$(sha256sum "$choice_archive" | awk '{ print $1 }')
+    cat > "$choice_manifest" <<EOF
+VERSION=$choice_version
+RELEASE=$RELEASE
+TAG=v$choice_version
+COMMIT=$COMMIT
+TYPE=rc
+ARCHIVE=$choice_package.tar.gz
+SHA256=$choice_sha
+EOF
+done
+
+if CHOICE_OUTPUT=$(PATH="$FAKE_BIN:$PATH" GH_LOG="$GH_LOG" GH_ASSETS="$GH_ASSETS" GH_RELEASES="$GH_RELEASES" \
+    WOL_PUBLISH_CHOICE=99 sh "$REPO/scripts/publish-package.sh" 2>&1); then
+    fail "invalid synthetic package choice is rejected"
+else
+    pass "invalid synthetic package choice is rejected"
+fi
+case "$CHOICE_OUTPUT" in
+    *"1) 9.8.7-rc11  r$RELEASE"*"2) 9.8.7-rc10  r$RELEASE"*"3) 9.8.7-rc9  r$RELEASE"*"4) 9.8.7-rc8  r$RELEASE"*)
+        pass "package choices use descending numeric RC order"
+        ;;
+    *)
+        fail "package choices use descending numeric RC order"
+        ;;
+esac
+[ ! -s "$GH_LOG" ] && pass "package selection test causes no GitHub operation" || fail "package selection test causes no GitHub operation"
+
 if run_publisher >/dev/null 2>&1; then pass "valid RC publication succeeds"; else fail "valid RC publication succeeds"; fi
 grep -q "release create $TAG .*--prerelease" "$GH_LOG" &&
     pass "RC creates a prerelease" || fail "RC creates a prerelease"
