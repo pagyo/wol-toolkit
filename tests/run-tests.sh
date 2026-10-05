@@ -9,9 +9,11 @@ FAIL=0
 
 if [ -t 1 ] || [ -t 2 ]; then
     RED=$(printf '\\033[31m')
+    GREEN=$(printf '\\033[32m')
     RESET=$(printf '\\033[0m')
 else
     RED=''
+    GREEN=''
     RESET=''
 fi
 
@@ -59,9 +61,9 @@ fi
 
 printf '\n========================================\n'
 if [ "$FAIL" -gt 0 ]; then
-    printf 'Test suites: %s passed, %s%s failed%s\n' "$PASS" "$RED" "$FAIL" "$RESET"
+    printf '%sTest suites: %s passed, %s failed%s\n' "$RED" "$PASS" "$FAIL" "$RESET"
 else
-    printf 'Test suites: %s passed, %s failed\n' "$PASS" "$FAIL"
+    printf '%sTest suites: %s passed, %s failed%s\n' "$GREEN" "$PASS" "$FAIL" "$RESET"
 fi
 printf '========================================\n'
 printf 'Started : %s\n' "$START_TIME"
