@@ -458,7 +458,8 @@ rm -f "$ARCHIVE"
 #
 # Side effects:
 #   May create one Git commit containing only RELEASE, then creates PLANNED_TAG.
-#   Never pushes commits or tags.
+#   Does not push main or the tag itself; tag publication is handled immediately
+#   afterwards by publish_release_tag().
 #
 # Returns:
 #   0 on success; Git failures abort the builder through set -e.
