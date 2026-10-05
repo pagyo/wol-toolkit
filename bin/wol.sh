@@ -324,8 +324,9 @@ send_with_etherwake()
 {
     etherwake_interface_name="$1"
     etherwake_mac_address="$2"
+    etherwake_command="$3"
 
-    [ "$DEBUG" = 1 ] && echo "WOL kuldo       : etherwake"
+    [ "$DEBUG" = 1 ] && echo "WOL kuldo       : $etherwake_command"
 
     if [ -n "$etherwake_interface_name" ]; then
         "$etherwake_command" -i "$etherwake_interface_name" "$etherwake_mac_address" || return 1
@@ -400,11 +401,16 @@ send_wol()
     fi
 
     if have etherwake; then
-        send_with_etherwake "$send_wol_interface_name" "$send_wol_mac_address"
+        send_with_etherwake "$send_wol_interface_name" "$send_wol_mac_address" etherwake
         return $?
     fi
 
-    if have ether-wake; then\n        send_with_etherwake "$send_wol_interface_name" "$send_wol_mac_address" ether-wake\n        return $?\n    fi\n\n    if have wakelan; then
+    if have ether-wake; then
+        send_with_etherwake "$send_wol_interface_name" "$send_wol_mac_address" ether-wake
+        return $?
+    fi
+
+    if have wakelan; then
         send_with_wakelan "$send_wol_mac_address"
         return $?
     fi
