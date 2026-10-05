@@ -34,7 +34,7 @@ pass()
 fail()
 {
     FAIL=$((FAIL + 1))
-    printf 'FAIL: %s\n' "$1" >&2
+    printf '%sFAIL: %s%s\n' "${WOL_TEST_RED:-}" "$1" "${WOL_TEST_RESET:-}" >&2
 }
 
 ##
@@ -78,7 +78,7 @@ expect_eq "no mode: show short help" \
     "$(awk -f "$AWK_LIB" </dev/null)"
 
 if [ ! -f "$AWK_LIB" ]; then
-    echo "FAIL: AWK module not found: $AWK_LIB" >&2
+    printf '%sFAIL: AWK module not found: $AWK_LIB%s\n' "${WOL_TEST_RED:-}" "${WOL_TEST_RESET:-}" >&2
     echo "This is expected until lib/wol.awk is implemented." >&2
     exit 1
 fi
