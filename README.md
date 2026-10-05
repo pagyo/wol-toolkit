@@ -132,7 +132,20 @@ határozza meg, a RELEASE értékét pedig a csomag készítésének dátumára 
 A repository alap-VERSION-jét a fejlesztő kezeli kézzel; RC buildnél a builder
 csak a csomagba kerülő VERSION-t egészíti ki automatikusan `-rcN` utótaggal.
 
-A részletes verziózási és kiadási szabályokat a
+A sikeresen elkészült csomag GitHub Release-ként külön lépésben publikálható:
+
+```sh
+sh scripts/publish-package.sh
+```
+
+A publisher a `dist/` könyvtár validált `.release` manifestjeiből választ,
+ellenőrzi a release taget és az archívum SHA-256 értékét, majd a `.tar.gz`
+csomagot és a `.release` manifestet tölti fel. RC esetén GitHub pre-release,
+final esetén normál Release készül. A felülírt GitHub Release-eket a
+megtartási szabály szerint eltávolítja, a történeti Git tageket azonban
+érintetlenül hagyja.
+
+A részletes verziózási, kiadási és GitHub-publikálási szabályokat a
 [docs/RELEASE.md](docs/RELEASE.md) dokumentálja.
 
 A csomag csak a futtatáshoz, telepítéshez és felhasználói dokumentációhoz
