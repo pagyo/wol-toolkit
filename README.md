@@ -7,7 +7,6 @@
 - [Használat](#használat)
 - [Bash completion](#bash-completion)
 - [Hordozhatóság](#hordozhatóság)
-- [Kiadási csomag készítése](#kiadási-csomag-készítése)
 - [Eltávolítás](#eltávolítás)
 - [Verziótörténet](#verziótörténet)
 
@@ -116,41 +115,6 @@ használ, GNU-specifikus capture array vagy `IGNORECASE` nélkül.
 Alapeszközök: `/bin/sh`, `awk`, `tr`, valamint a POSIX shell `type` beépített parancsa.
 Opcionális hálózati eszközök: `getent`, `ip`, `arp`.
 Legalább egy WOL backend szükséges: `wakeonlan`, `etherwake`, `ether-wake` vagy `wakelan`.
-
-## Kiadási csomag készítése
-
-A kiadási csomagot az IDEA `Build release package` Run Configurationjével
-vagy a repository gyökeréből lehet elkészíteni:
-
-```sh
-sh scripts/build-package.sh
-```
-
-A script interaktívan megkérdezi, hogy release candidate (RC) vagy végleges
-kiadás készül. Az RC sorszámát a jelenlegi VERSION-hoz tartozó Git tagekből
-határozza meg, a RELEASE értékét pedig a csomag készítésének dátumára állítja.
-A repository alap-VERSION-jét a fejlesztő kezeli kézzel; RC buildnél a builder
-csak a csomagba kerülő VERSION-t egészíti ki automatikusan `-rcN` utótaggal.
-
-A sikeresen elkészült csomag GitHub Release-ként külön lépésben publikálható:
-
-```sh
-sh scripts/publish-package.sh
-```
-
-A publisher a `dist/` könyvtár validált `.release` manifestjeiből választ,
-ellenőrzi a release taget és az archívum SHA-256 értékét, majd a `.tar.gz`
-csomagot és a `.release` manifestet tölti fel. RC esetén GitHub pre-release,
-final esetén normál Release készül. A felülírt GitHub Release-eket a
-megtartási szabály szerint eltávolítja, a történeti Git tageket azonban
-érintetlenül hagyja.
-
-A részletes verziózási, kiadási és GitHub-publikálási szabályokat a
-[docs/RELEASE.md](docs/RELEASE.md) dokumentálja.
-
-A csomag csak a futtatáshoz, telepítéshez és felhasználói dokumentációhoz
-szükséges fájlokat tartalmazza; a `.git`, `.idea`, `tests`, `docs` és
-`scripts` fejlesztői könyvtárak nem kerülnek bele.
 
 ## Eltávolítás
 
