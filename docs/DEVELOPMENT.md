@@ -10,6 +10,7 @@
 - [6. GitHub CLI telepítése Linux Minten](#6-github-cli-telepítése-linux-minten)
 - [7. GitHub CLI hitelesítése](#7-github-cli-hitelesítése)
 - [8. Fejlesztői ellenőrzések](#8-fejlesztői-ellenőrzések)
+- [9. AI-val támogatott fejlesztés](#9-ai-val-támogatott-fejlesztés)
 
 Ez a dokumentum a WOL Toolkit fejlesztéséhez használt környezetet rögzíti.
 A futó program ennél jóval kevesebb függőséget igényel; az itt felsorolt
@@ -159,3 +160,16 @@ egységesíthető. Kiadási csomagot csak zöld teljes tesztkészletből készí
 
 Az IntelliJ IDEA, Git, GitHub CLI, ShellCheck és shfmt fejlesztői eszközök;
 nem a telepített WOL Toolkit futási függőségei.
+
+
+## 9. AI-val támogatott fejlesztés
+
+A WOL Toolkit fejlesztése során a ChatGPT fejlesztési segédeszközként is
+használatban volt, többek között kódtervezéshez, refaktoráláshoz, tesztek
+kidolgozásához, dokumentációhoz és kódellenőrzéshez.
+
+A projekt tervezési döntéseit, a generált vagy módosított kód elfogadását,
+tesztelését és kiadását a projekt szerzője és karbantartója végzi.
+
+A ChatGPT az OpenAI védjegye. Az OpenAI nem szponzora, partnere vagy
+jóváhagyója a WOL Toolkit projektnek.
