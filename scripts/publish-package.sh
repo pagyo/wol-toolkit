@@ -94,7 +94,9 @@ select_manifest()
 
     [ "$count" -gt 0 ] || die "nincs publikalhato manifest + package par a dist konyvtarban."
     printf '\nValasztas [1-%d]: ' "$count"
-    if [ -r /dev/tty ]; then
+    if [ -n "${WOL_PUBLISH_CHOICE:-}" ]; then
+        selected=$WOL_PUBLISH_CHOICE
+    elif [ -r /dev/tty ]; then
         IFS= read -r selected </dev/tty
     else
         IFS= read -r selected
