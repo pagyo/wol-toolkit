@@ -2,16 +2,18 @@
 # Publish an already issued WOL Toolkit package as a GitHub Release.
 #
 # Usage:
+#   scripts/publish-package.sh
 #   scripts/publish-package.sh dist/wol-toolkit-<version>-r<release>.release
 #
-# This script never builds packages, creates commits, creates/moves Git tags,
-# or pushes Git refs. The release manifest is the durable hand-off from the
-# package build transaction.
+# Without an argument, valid manifest + package pairs from dist/ are listed
+# and the user selects which issued package to publish.
 
 set -eu
 
 BASE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-MANIFEST="${1:-}"
+DIST="$BASE/dist"
+MANIFEST_PARSER="$BASE/scripts/lib/release-manifest.awk"
+GH_REPO="pagyo/wol-toolkit"
 
 die()
 {
@@ -19,65 +21,112 @@ die()
     exit 1
 }
 
-[ -n "$MANIFEST" ] || die "add meg a .release manifest fajlt."
-[ "$#" -eq 1 ] || die "hasznalat: scripts/publish-package.sh FILE.release"
-[ -f "$MANIFEST" ] || die "a manifest nem talalhato: $MANIFEST"
-
 type awk >/dev/null 2>&1 || die "awk szukseges."
 type git >/dev/null 2>&1 || die "git szukseges."
 type gh >/dev/null 2>&1 || die "GitHub CLI (gh) szukseges."
-
-MANIFEST_PARSER="$BASE/scripts/lib/release-manifest.awk"
 [ -f "$MANIFEST_PARSER" ] || die "a release manifest parser nem talalhato."
 
-awk -v mode=validate -f "$MANIFEST_PARSER" "$MANIFEST" ||
-    die "ervenytelen release manifest."
-
-manifest_get()
-{
-    awk -v mode=get -v key="$1" -f "$MANIFEST_PARSER" "$MANIFEST"
-}
-
-VERSION=$(manifest_get VERSION)
-RELEASE=$(manifest_get RELEASE)
-TAG=$(manifest_get TAG)
-COMMIT=$(manifest_get COMMIT)
-TYPE=$(manifest_get TYPE)
-ARCHIVE_NAME=$(manifest_get ARCHIVE)
-EXPECTED_SHA256=$(manifest_get SHA256)
-
-MANIFEST_DIR=$(CDPATH= cd -- "$(dirname -- "$MANIFEST")" && pwd)
-ARCHIVE="$MANIFEST_DIR/$ARCHIVE_NAME"
-[ -f "$ARCHIVE" ] || die "az archivum nem talalhato: $ARCHIVE"
-
-archive_sha256()
+file_sha256()
 {
     if type sha256sum >/dev/null 2>&1; then
-        sha256sum "$ARCHIVE" | awk '{ print $1 }'
+        sha256sum "$1" | awk '{ print $1 }'
         return
     fi
     if type openssl >/dev/null 2>&1; then
-        openssl dgst -sha256 "$ARCHIVE" | awk '{ print $NF }'
+        openssl dgst -sha256 "$1" | awk '{ print $NF }'
         return
     fi
     die "sha256sum vagy openssl szukseges."
 }
 
-ACTUAL_SHA256=$(archive_sha256)
+manifest_value()
+{
+    awk -v mode=get -v key="$2" -f "$MANIFEST_PARSER" "$1"
+}
+
+manifest_has_valid_package()
+{
+    candidate_manifest=$1
+    awk -v mode=validate -f "$MANIFEST_PARSER" "$candidate_manifest" >/dev/null 2>&1 || return 1
+    candidate_archive=$(manifest_value "$candidate_manifest" ARCHIVE) || return 1
+    candidate_sha=$(manifest_value "$candidate_manifest" SHA256) || return 1
+    candidate_dir=$(CDPATH= cd -- "$(dirname -- "$candidate_manifest")" && pwd) || return 1
+    candidate_path="$candidate_dir/$candidate_archive"
+    [ -f "$candidate_path" ] || return 1
+    [ "$(file_sha256 "$candidate_path")" = "$candidate_sha" ]
+}
+
+select_manifest()
+{
+    [ -d "$DIST" ] || die "a dist konyvtar nem talalhato: $DIST"
+    choices=$(mktemp "${TMPDIR:-/tmp}/wol-publish-choices.XXXXXX") || die "nem hozhato letre ideiglenes fajl."
+    trap 'rm -f "$choices"' EXIT HUP INT TERM
+
+    count=0
+    for candidate in "$DIST"/wol-toolkit-*.release; do
+        [ -f "$candidate" ] || continue
+        if manifest_has_valid_package "$candidate"; then
+            count=$((count + 1))
+            version=$(manifest_value "$candidate" VERSION)
+            release=$(manifest_value "$candidate" RELEASE)
+            printf '%s|%s\n' "$count" "$candidate" >> "$choices"
+            printf '%d) %s  r%s\n' "$count" "$version" "$release"
+        fi
+    done
+
+    [ "$count" -gt 0 ] || die "nincs publikalhato manifest + package par a dist konyvtarban."
+    printf '\nValasztas [1-%d]: ' "$count"
+    IFS= read -r selected
+    case "$selected" in
+        ''|*[!0-9]*) die "ervenytelen valasztas." ;;
+    esac
+    MANIFEST=$(awk -F '|' -v n="$selected" '$1 == n { print substr($0, index($0, "|") + 1) }' "$choices")
+    [ -n "$MANIFEST" ] || die "ervenytelen valasztas."
+    rm -f "$choices"
+    trap - EXIT HUP INT TERM
+}
+
+case "$#" in
+    0)
+        printf 'Melyik csomagot szeretned publikalni?\n\n'
+        select_manifest
+        ;;
+    1)
+        MANIFEST=$1
+        ;;
+    *)
+        die "hasznalat: scripts/publish-package.sh [FILE.release]"
+        ;;
+esac
+
+[ -f "$MANIFEST" ] || die "a manifest nem talalhato: $MANIFEST"
+awk -v mode=validate -f "$MANIFEST_PARSER" "$MANIFEST" ||
+    die "ervenytelen release manifest."
+
+VERSION=$(manifest_value "$MANIFEST" VERSION)
+RELEASE=$(manifest_value "$MANIFEST" RELEASE)
+TAG=$(manifest_value "$MANIFEST" TAG)
+COMMIT=$(manifest_value "$MANIFEST" COMMIT)
+TYPE=$(manifest_value "$MANIFEST" TYPE)
+ARCHIVE_NAME=$(manifest_value "$MANIFEST" ARCHIVE)
+EXPECTED_SHA256=$(manifest_value "$MANIFEST" SHA256)
+
+MANIFEST_DIR=$(CDPATH= cd -- "$(dirname -- "$MANIFEST")" && pwd)
+ARCHIVE="$MANIFEST_DIR/$ARCHIVE_NAME"
+MANIFEST_NAME=$(basename "$MANIFEST")
+[ -f "$ARCHIVE" ] || die "az archivum nem talalhato: $ARCHIVE"
+
+ACTUAL_SHA256=$(file_sha256 "$ARCHIVE")
 [ "$ACTUAL_SHA256" = "$EXPECTED_SHA256" ] ||
     die "az archivum SHA-256 erteke nem egyezik a manifesttel."
+MANIFEST_SHA256=$(file_sha256 "$MANIFEST")
 
 LOCAL_COMMIT=$(git -C "$BASE" rev-parse "$TAG^{}" 2>/dev/null) ||
     die "a helyi release tag nem talalhato: $TAG"
 [ "$LOCAL_COMMIT" = "$COMMIT" ] ||
     die "a helyi release tag nem a manifest COMMIT ertekere mutat."
 
-push_urls()
-{
-    git -C "$BASE" remote get-url --push --all origin
-}
-
-if ! PUSH_URLS=$(push_urls 2>/dev/null); then
+if ! PUSH_URLS=$(git -C "$BASE" remote get-url --push --all origin 2>/dev/null); then
     die "az origin push repositoryk nem olvashatok."
 fi
 [ -n "$PUSH_URLS" ] || die "az origin remote-hoz nincs push URL beallitva."
@@ -90,7 +139,7 @@ while IFS= read -r remote_url; do
     fi
     remote_commit=$(printf '%s\n' "$remote_output" | awk 'NR == 1 { print $1 }')
     [ "$remote_commit" = "$COMMIT" ] || {
-        printf 'Elvart COMMIT: %s\nKapott COMMIT: %s\nRemote: %s\n'             "$COMMIT" "${remote_commit:-<hianyzik>}" "$remote_url" >&2
+        printf 'Elvart COMMIT: %s\nKapott COMMIT: %s\nRemote: %s\n' "$COMMIT" "${remote_commit:-<hianyzik>}" "$remote_url" >&2
         die "a release tag nincs minden push repositoryban a manifest szerinti commiton."
     }
 done <<EOF
@@ -100,31 +149,50 @@ EOF
 gh auth status >/dev/null 2>&1 ||
     die "a GitHub CLI nincs hitelesitve; futtasd: gh auth login"
 
-# The repository is deliberately explicit: this publisher belongs to WOL Toolkit.
-GH_REPO="pagyo/wol-toolkit"
-
 if gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
     printf 'GitHub Release mar letezik: %s\n' "$TAG"
 else
     title="WOL Toolkit $VERSION"
     if [ "$TYPE" = "rc" ]; then
-        gh release create "$TAG"             --repo "$GH_REPO"             --verify-tag             --prerelease             --title "$title"             --notes "WOL Toolkit $VERSION r$RELEASE"
+        gh release create "$TAG" --repo "$GH_REPO" --verify-tag --prerelease \
+            --title "$title" --notes "WOL Toolkit $VERSION r$RELEASE"
     else
-        gh release create "$TAG"             --repo "$GH_REPO"             --verify-tag             --title "$title"             --notes "WOL Toolkit $VERSION r$RELEASE"
+        gh release create "$TAG" --repo "$GH_REPO" --verify-tag \
+            --title "$title" --notes "WOL Toolkit $VERSION r$RELEASE"
     fi
 fi
 
-# Do not clobber an existing asset. A same-named asset is treated as an already
-# completed upload; the release tag and local archive identity were validated
-# above before reaching this point.
-if gh release view "$TAG" --repo "$GH_REPO" --json assets     --jq '.assets[].name' | awk -v expected="$ARCHIVE_NAME" '$0 == expected { found=1 } END { exit !found }'
-then
-    printf 'Release asset mar letezik: %s\n' "$ARCHIVE_NAME"
-else
-    gh release upload "$TAG" "$ARCHIVE" --repo "$GH_REPO"
-fi
+asset_digest()
+{
+    asset_name=$1
+    gh api "repos/$GH_REPO/releases/tags/$TAG" \
+        --jq ".assets[] | select(.name == \"$asset_name\") | .digest"
+}
+
+ensure_asset()
+{
+    asset_path=$1
+    asset_name=$2
+    expected_digest="sha256:$3"
+    existing_digest=$(asset_digest "$asset_name")
+
+    if [ -n "$existing_digest" ]; then
+        [ "$existing_digest" = "$expected_digest" ] ||
+            die "a GitHub asset digestje nem egyezik: $asset_name"
+        printf 'Release asset mar letezik es ellenorzott: %s\n' "$asset_name"
+    else
+        gh release upload "$TAG" "$asset_path" --repo "$GH_REPO"
+        uploaded_digest=$(asset_digest "$asset_name")
+        [ "$uploaded_digest" = "$expected_digest" ] ||
+            die "a feltoltott GitHub asset digestje nem egyezik: $asset_name"
+    fi
+}
+
+ensure_asset "$ARCHIVE" "$ARCHIVE_NAME" "$EXPECTED_SHA256"
+ensure_asset "$MANIFEST" "$MANIFEST_NAME" "$MANIFEST_SHA256"
 
 printf '\nGitHub publikacio kesz.\n'
-printf 'Release: %s\n' "$TAG"
-printf 'Asset  : %s\n' "$ARCHIVE_NAME"
-printf 'SHA-256: %s\n' "$EXPECTED_SHA256"
+printf 'Release : %s\n' "$TAG"
+printf 'Package : %s\n' "$ARCHIVE_NAME"
+printf 'Manifest: %s\n' "$MANIFEST_NAME"
+printf 'SHA-256 : %s\n' "$EXPECTED_SHA256"
