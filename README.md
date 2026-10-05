@@ -50,8 +50,10 @@ sudo apt update
 sudo apt install wakeonlan
 ```
 
-A program a következő elérhető backendek közül választ:
-`wakeonlan`, `etherwake`, `wakelan`. A telepítő szándékosan nem futtat
+A program a következő elérhető backendek közül választ, ebben a prioritási sorrendben:
+`wakeonlan`, `etherwake`, `ether-wake`, `wakelan`. A Synology DSM 5.2 BusyBox
+`ether-wake` appletje is támogatott. A telepítő kiírja, melyik backendet fogja
+használni, és szándékosan nem futtat
 automatikusan csomagkezelőt.
 
 A telepítő a korábbi WOL Toolkit telepítést csak akkor távolítja el, ha azt
@@ -100,9 +102,9 @@ A completion nem tartalmaz külön MAC-parsert: a főprogram rejtett
 A főprogram POSIX `/bin/sh` kompatibilis. Az AWK-kód POSIX AWK megoldásokat
 használ, GNU-specifikus capture array vagy `IGNORECASE` nélkül.
 
-Alapeszközök: `/bin/sh`, `awk`, `tr`, `command`.
+Alapeszközök: `/bin/sh`, `awk`, `tr`, valamint a POSIX shell `type` beépített parancsa.
 Opcionális hálózati eszközök: `getent`, `ip`, `arp`.
-Legalább egy WOL backend szükséges: `wakeonlan`, `etherwake` vagy `wakelan`.
+Legalább egy WOL backend szükséges: `wakeonlan`, `etherwake`, `ether-wake` vagy `wakelan`.
 
 ## Kiadási csomag készítése
 
@@ -135,15 +137,21 @@ sudo ./uninstall.sh
 Az eltávolító ugyanazokat a biztonságos azonosítási szabályokat használja, mint
 a telepítő, és az `/etc/hosts` fájlt nem módosítja.
 
-## Korábbi kiadások
+## Verziótörténet
 
-- **1.0:** az Ethernet MAC-nak a megjegyzés elején kellett állnia.
-- **1.1:** tetszőleges MAC-sorrend és whitespace-toleráns, kis/nagybetűfüggetlen
-  `wifi:` jelölés.
-- **1.2:** megszűnt a Bash completion parserduplikációja; bevezetésre került a
-  `wol --complete` interfész.
-- **1.3:** interfész- és broadcast-felderítés, ismételt WOL-küldés,
+Az **1.0–1.3 verziók belső fejlesztési/béta változatok voltak**. Nem jelentek
+meg nyilvános WOL Toolkit kiadásként. A verziószámokat a kompatibilitás és a
+korábbi helyi telepítések felismerése miatt őrizzük meg.
+
+- **1.0 (béta):** az Ethernet MAC-nak a megjegyzés elején kellett állnia.
+- **1.1 (béta):** tetszőleges MAC-sorrend és whitespace-toleráns,
+  kis/nagybetűfüggetlen `wifi:` jelölés.
+- **1.2 (béta):** megszűnt a Bash completion parserduplikációja; bevezetésre
+  került a `wol --complete` interfész.
+- **1.3 (béta):** interfész- és broadcast-felderítés, ismételt WOL-küldés,
   limited-broadcast fallback, explicit etherwake interfész és `--debug` mód.
-- **1.4.0:** Clean Code refaktorálás, külön shell/AWK modulok, VERSION/RELEASE
-  metaadatok, biztonságos frissítés és eltávolítás, valamint legacy v1.0–v1.3
-  telepítések SHA-256 alapú felismerése.
+- **1.4.0:** az első nyilvános kiadásnak szánt verzió. Jelenleg RC tesztelés
+  alatt áll; még nem jelent meg végleges kiadásként. Főbb változásai a Clean
+  Code refaktorálás, külön shell/AWK modulok, VERSION/RELEASE metaadatok,
+  biztonságos frissítés és eltávolítás, legacy 1.0–1.3 felismerés, valamint a
+  modern Linux és régi Synology DSM WOL backendek egységes kezelése.
