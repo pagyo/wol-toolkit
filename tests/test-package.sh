@@ -178,7 +178,7 @@ else
     pass "unsynchronized release source blocks build"
 fi
 case "$SOURCE_MISMATCH_OUTPUT" in
-    *"nincs minden repositoryban szinkronban"*"$REMOTE_ONE"*"$REMOTE_TWO"* "main ágat nem pusholja automatikusan"*)
+    *"nincs minden repositoryban szinkronban"*"$REMOTE_ONE"*"$REMOTE_TWO"*"main ágat nem pusholja automatikusan"*)
         pass "source mismatch reports remotes and manual synchronization"
         ;;
     *)
