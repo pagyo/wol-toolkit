@@ -84,6 +84,68 @@ ensure_clean_tracked_worktree()
 }
 
 ##
+# Requires every configured origin push repository to expose the exact local
+# HEAD on refs/heads/main before a release build starts.
+#
+# This is deliberately read-only: the builder never pushes source commits.
+# A mismatch means the source must be synchronized manually before retrying.
+#
+# Globals:
+#   BASE
+#
+# Returns:
+#   0 when every push repository main equals local HEAD; exits with 1 otherwise.
+#
+ensure_source_published()
+{
+    source_local_oid=$(git -C "$BASE" rev-parse HEAD)
+
+    if ! source_urls=$(push_urls 2>/dev/null); then
+        echo "HIBA: az origin push repositoryk nem olvashatók." >&2
+        echo 'Ellenőrzés: git remote get-url --push --all origin' >&2
+        exit 1
+    fi
+    [ -n "$source_urls" ] || {
+        echo "HIBA: az origin remote-hoz nincs push URL beállítva." >&2
+        echo 'Ellenőrzés: git remote get-url --push --all origin' >&2
+        exit 1
+    }
+
+    source_mismatch="no"
+    while IFS= read -r source_url; do
+        [ -n "$source_url" ] || continue
+
+        if ! source_output=$(git -C "$BASE" ls-remote "$source_url" "refs/heads/main"); then
+            printf 'HIBA: a távoli repository main ága nem ellenőrizhető: %s\n' "$source_url" >&2
+            printf 'Ellenőrzés:\n  git ls-remote "%s" "refs/heads/main"\n' "$source_url" >&2
+            printf 'A build biztonsági okból megszakadt.\n' >&2
+            exit 1
+        fi
+
+        source_remote_oid=$(printf '%s\n' "$source_output" | awk 'NR == 1 { print $1 }')
+        if [ "$source_remote_oid" != "$source_local_oid" ]; then
+            [ "$source_mismatch" = "yes" ] || {
+                printf 'HIBA: a release build forrása nincs minden repositoryban szinkronban.\n' >&2
+                printf 'Helyi HEAD: %s\n' "$source_local_oid" >&2
+            }
+            source_mismatch="yes"
+            if [ -n "$source_remote_oid" ]; then
+                printf 'ELTÉR: %s\n       main = %s\n' "$source_url" "$source_remote_oid" >&2
+            else
+                printf 'ELTÉR: %s\n       main = <nem található>\n' "$source_url" >&2
+            fi
+        fi
+    done <<EOF
+$source_urls
+EOF
+
+    if [ "$source_mismatch" = "yes" ]; then
+        printf 'A builder nem pushol automatikusan. Szinkronizáld kézzel a repositorykat, majd indítsd újra.\n' >&2
+        exit 1
+    fi
+}
+
+##
 # Checks whether an exact local Git tag exists.
 tag_exists()
 {
@@ -328,6 +390,7 @@ confirm_build()
 
 ensure_git_repository
 ensure_clean_tracked_worktree
+ensure_source_published
 read_version
 choose_mode
 prepare_package_identity
