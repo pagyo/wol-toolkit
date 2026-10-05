@@ -28,7 +28,7 @@ expect_eq()
         printf 'PASS: %s\n' "$test_name"
     else
         FAIL=$((FAIL + 1))
-        printf 'FAIL: %s\n' "$test_name" >&2
+        printf '%sFAIL: %s%s\n' "${WOL_TEST_RED:-}" "$test_name" "${WOL_TEST_RESET:-}" >&2
         printf '  expected: <%s>\n' "$expected" >&2
         printf '  actual  : <%s>\n' "$actual" >&2
     fi
