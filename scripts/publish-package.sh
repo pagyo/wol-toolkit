@@ -76,7 +76,11 @@ select_manifest()
 
     [ "$count" -gt 0 ] || die "nincs publikalhato manifest + package par a dist konyvtarban."
     printf '\nValasztas [1-%d]: ' "$count"
-    IFS= read -r selected
+    if [ -r /dev/tty ]; then
+        IFS= read -r selected </dev/tty
+    else
+        IFS= read -r selected
+    fi
     case "$selected" in
         ''|*[!0-9]*) die "ervenytelen valasztas." ;;
     esac
