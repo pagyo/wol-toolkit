@@ -1,0 +1,110 @@
+#!/bin/sh
+# Offline tests for scripts/publish-package.sh.
+# A fake gh command records GitHub operations; no real GitHub Release is changed.
+
+set -u
+
+BASE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+PUBLISHER="$BASE/scripts/publish-package.sh"
+PARSER="$BASE/scripts/lib/release-manifest.awk"
+PASS=0
+FAIL=0
+TEST_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/wol-publish-test.XXXXXX") || exit 1
+trap 'rm -rf "$TEST_ROOT"' EXIT HUP INT TERM
+
+pass() { PASS=$((PASS + 1)); printf 'PASS: %s\n' "$1"; }
+fail() { FAIL=$((FAIL + 1)); printf 'FAIL: %s\n' "$1" >&2; }
+
+REPO="$TEST_ROOT/repo"
+REMOTE_ONE="$TEST_ROOT/remote-one.git"
+REMOTE_TWO="$TEST_ROOT/remote-two.git"
+FAKE_BIN="$TEST_ROOT/bin"
+GH_LOG="$TEST_ROOT/gh.log"
+mkdir -p "$REPO/scripts/lib" "$REPO/dist" "$FAKE_BIN"
+cp "$PUBLISHER" "$REPO/scripts/publish-package.sh"
+cp "$PARSER" "$REPO/scripts/lib/release-manifest.awk"
+
+git init -q "$REPO"
+git init -q --bare "$REMOTE_ONE"
+git init -q --bare "$REMOTE_TWO"
+git -C "$REPO" config user.name "WOL Test"
+git -C "$REPO" config user.email "wol-test@example.invalid"
+printf 'test\n' > "$REPO/source.txt"
+git -C "$REPO" add source.txt
+git -C "$REPO" commit -q -m initial
+git -C "$REPO" branch -M main
+git -C "$REPO" remote add origin "$REMOTE_ONE"
+git -C "$REPO" remote set-url --add --push origin "$REMOTE_ONE"
+git -C "$REPO" remote set-url --add --push origin "$REMOTE_TWO"
+
+VERSION="9.8.7-rc1"
+RELEASE="20261005"
+TAG="v$VERSION"
+PACKAGE="wol-toolkit-$VERSION-r$RELEASE"
+ARCHIVE="$REPO/dist/$PACKAGE.tar.gz"
+MANIFEST="$REPO/dist/$PACKAGE.release"
+printf 'archive payload\n' > "$ARCHIVE"
+SHA=$(sha256sum "$ARCHIVE" | awk '{ print $1 }')
+COMMIT=$(git -C "$REPO" rev-parse HEAD)
+git -C "$REPO" tag "$TAG"
+git -C "$REPO" push -q "$REMOTE_ONE" "$TAG"
+git -C "$REPO" push -q "$REMOTE_TWO" "$TAG"
+
+cat > "$MANIFEST" <<EOF
+VERSION=$VERSION
+RELEASE=$RELEASE
+TAG=$TAG
+COMMIT=$COMMIT
+TYPE=rc
+ARCHIVE=$PACKAGE.tar.gz
+SHA256=$SHA
+EOF
+
+cat > "$FAKE_BIN/gh" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$*" >> "$GH_LOG"
+case "$1 $2" in
+    "auth status") exit 0 ;;
+    "release view")
+        case " $* " in
+            *" --json assets "*) printf '%s\n' "${FAKE_EXISTING_ASSET:-}" ;;
+            *) [ "${FAKE_RELEASE_EXISTS:-0}" = 1 ] ;;
+        esac
+        ;;
+    "release create") exit 0 ;;
+    "release upload") exit 0 ;;
+esac
+EOF
+chmod +x "$FAKE_BIN/gh"
+
+run_publisher()
+{
+    : > "$GH_LOG"
+    PATH="$FAKE_BIN:$PATH" GH_LOG="$GH_LOG" FAKE_RELEASE_EXISTS="${FAKE_RELEASE_EXISTS:-0}"         FAKE_EXISTING_ASSET="${FAKE_EXISTING_ASSET:-}"         sh "$REPO/scripts/publish-package.sh" "$MANIFEST"
+}
+
+if run_publisher >/dev/null 2>&1; then pass "valid RC publication succeeds"; else fail "valid RC publication succeeds"; fi
+grep -q "release create $TAG .*--prerelease" "$GH_LOG" &&
+    pass "RC creates a prerelease" || fail "RC creates a prerelease"
+grep -q "release upload $TAG $ARCHIVE" "$GH_LOG" &&
+    pass "archive is uploaded" || fail "archive is uploaded"
+
+FAKE_RELEASE_EXISTS=1
+FAKE_EXISTING_ASSET="$PACKAGE.tar.gz"
+if run_publisher >/dev/null 2>&1; then pass "existing release and asset are retry-safe"; else fail "existing release and asset are retry-safe"; fi
+if grep -q "release create" "$GH_LOG"; then fail "retry does not recreate release"; else pass "retry does not recreate release"; fi
+if grep -q "release upload" "$GH_LOG"; then fail "retry does not reupload asset"; else pass "retry does not reupload asset"; fi
+unset FAKE_RELEASE_EXISTS FAKE_EXISTING_ASSET
+
+cp "$MANIFEST" "$MANIFEST.good"
+sed 's/^SHA256=.*/SHA256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/' "$MANIFEST.good" > "$MANIFEST"
+if run_publisher >/dev/null 2>&1; then fail "SHA mismatch is rejected"; else pass "SHA mismatch is rejected"; fi
+[ ! -s "$GH_LOG" ] && pass "SHA mismatch causes no GitHub operation" || fail "SHA mismatch causes no GitHub operation"
+mv "$MANIFEST.good" "$MANIFEST"
+
+git -C "$REMOTE_TWO" tag -d "$TAG" >/dev/null
+if run_publisher >/dev/null 2>&1; then fail "missing remote tag is rejected"; else pass "missing remote tag is rejected"; fi
+if grep -q "release create\|release upload" "$GH_LOG"; then fail "remote tag failure causes no release mutation"; else pass "remote tag failure causes no release mutation"; fi
+
+printf '\nResult: %s passed, %s failed\n' "$PASS" "$FAIL"
+[ "$FAIL" -eq 0 ]
