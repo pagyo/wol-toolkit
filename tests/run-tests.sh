@@ -44,6 +44,7 @@ run_test "Install/uninstall tests" "$BASE/test-install.sh"
 run_test "Install compatibility tests" "$BASE/test-install-compat.sh"
 run_test "Legacy install tests" "$BASE/test-legacy-install.sh"
 run_test "WOL backend tests" "$BASE/test-send-wol.sh"
+run_test "GitHub publisher tests" "$BASE/test-publish-package.sh"
 if [ "${WOL_SKIP_PACKAGE_TEST:-0}" != 1 ]; then
     run_test "Package build tests" "$BASE/test-package.sh"
 fi
