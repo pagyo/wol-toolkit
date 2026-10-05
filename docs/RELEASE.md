@@ -21,9 +21,10 @@ A csomagkészítő automatikusan kezeli:
 - a `RELEASE` változás Git commitját;
 - az elkészült kiadáshoz tartozó helyi Git taget.
 
-A Git push és a GitHub Release publikálása továbbra is külön, kézi kiadási
-lépés. A builder távoli módosítást nem végez; a release tagek állapotát
-read-only `git ls-remote` lekérdezésekkel ellenőrzi.
+A `main` ág pusholása továbbra is kézi lépés. A release tag publikálása viszont
+a builder része: a sikeres build végén automatikusan pusholja a taget az összes
+beállított push repositoryba. A GitHub Release és a csomag release assetként
+való feltöltése még tervezett, külön fejlesztési feladat.
 
 ## 2. Programverzió: MAJOR.MINOR.PATCH
 
@@ -53,8 +54,11 @@ Magasabb szint növelésekor az alacsonyabb komponensek nullázódnak:
 Nem a módosítás mérete vagy a megváltozott sorok száma dönti el a
 verziószintet, hanem a felhasználó számára látható szerződés változása.
 
-A történeti `1.0`–`1.3` verziók neveit utólag nem írjuk át. A
-háromkomponensű forma az új verziózási szabály.
+A történeti `1.0`–`1.3` verziók belső fejlesztési/béta változatok voltak,
+nyilvánosan nem kerültek kiadásra. Nevüket utólag nem írjuk át, mert a korábbi
+helyi telepítések felismeréséhez és a fejlesztéstörténethez tartoznak. Az
+`1.4.0` az első nyilvános kiadásnak szánt verzió. A háromkomponensű forma az
+új verziózási szabály.
 
 ## 3. Release candidate és végleges csomag
 
@@ -112,7 +116,9 @@ A távoli repositoryk release-tag állapotának egyeznie kell. Ha egy tag csak
 a push célok egy részén található meg, vagy valamelyik repository nem
 ellenőrizhető, a builder biztonsági okból leáll. A hibaüzenet kiírja a
 helyreállításhoz szükséges kézi `git push` vagy `git ls-remote` parancsot.
-A builder ezeket a hálózati módosításokat maga nem hajtja végre.
+A részlegesen publikált tag helyreállítását a builder nem végzi el automatikusan;
+a szükséges javító parancsot megmutatja. Normál sikeres buildnél azonban az új
+release taget maga publikálja minden push célra.
 
 ## 5. RELEASE
 
@@ -313,8 +319,8 @@ Milyen csomagot szeretnél készíteni?
 
 RC választásakor a script maga állapítja meg és kijelzi a következő
 RC-sorszámot. Mindkét esetben kijelzi a VERSION, RELEASE, a készülő archívum
-nevét és a létrehozandó helyi Git taget, majd megerősítést kér. Sikeres build
-után a tag automatikusan létrejön; push nem történik.
+nevét és a létrehozandó helyi Git taget, majd megerősítést kér. Sikeres build után a tag automatikusan létrejön és a
+beállított push repositorykba is automatikusan publikálódik.
 
 Tesztekhez és automatizált futtatáshoz a kérdések kihagyhatók:
 
@@ -329,13 +335,13 @@ a Git tagekből származik.
 ## 11. Példa teljes életciklusra
 
 ```text
-1.3                 történeti stabil kiadás
+1.0–1.3             belső fejlesztési/béta változatok, nem nyilvános kiadások
 
 VERSION kézzel -> 1.4.0
 
 1.4.0-rc1
 1.4.0-rc2
-1.4.0               stabil kiadás
+1.4.0               első tervezett nyilvános stabil kiadás
 
 hibajavítás:
 VERSION kézzel -> 1.4.1
