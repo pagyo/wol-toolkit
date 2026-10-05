@@ -19,10 +19,13 @@ Az elkészült megoldások tartós dokumentációja a `DESIGN.md`, a
 - A GitHub repository nyilvános kiadásra való előkészítése az első végleges
   WOL Toolkit kiadás előtt: README, licenc és telepítési dokumentáció
   ellenőrzése/kiegészítése.
-- GitHub Release támogatás beépítése a release-folyamatba: a már létrehozott
-  release taghez tartozó GitHub Release automatikus létrehozása.
+- Külön `scripts/publish-package.sh` készítése a már elkészült és taggelt
+  kiadás GitHub-publikálására; a script ne indítsa újra a package buildet.
+- GitHub Release automatikus létrehozása a már publikált release taghez.
 - A kész `.tar.gz` csomag automatikus feltöltése GitHub Release assetként;
   a csomag ne kerüljön Git commitba.
+- A publikáló script legyen biztonságosan újrafuttatható: részleges GitHub
+  Release/asset publikáció esetén ugyanazt a taget és archívumot folytassa.
 - Az RC kiadások GitHubon pre-release-ként, a végleges verziók normál
   release-ként jelenjenek meg.
 - A publikálás hibakezelésének megtervezése úgy, hogy GitHub Release vagy
