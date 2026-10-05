@@ -20,6 +20,8 @@ REMOTE_ONE="$TEST_ROOT/remote-one.git"
 REMOTE_TWO="$TEST_ROOT/remote-two.git"
 FAKE_BIN="$TEST_ROOT/bin"
 GH_LOG="$TEST_ROOT/gh.log"
+GH_ASSETS="$TEST_ROOT/gh-assets.log"
+: > "$GH_ASSETS"
 mkdir -p "$REPO/scripts/lib" "$REPO/dist" "$FAKE_BIN"
 cp "$PUBLISHER" "$REPO/scripts/publish-package.sh"
 cp "$PARSER" "$REPO/scripts/lib/release-manifest.awk"
@@ -66,21 +68,34 @@ printf '%s\n' "$*" >> "$GH_LOG"
 case "$1 $2" in
     "auth status") exit 0 ;;
     "release view")
-        case " $* " in
-            *" --json assets "*) printf '%s\n' "${FAKE_EXISTING_ASSET:-}" ;;
-            *) [ "${FAKE_RELEASE_EXISTS:-0}" = 1 ] ;;
-        esac
+        [ "${FAKE_RELEASE_EXISTS:-0}" = 1 ]
         ;;
-    "release create") exit 0 ;;
-    "release upload") exit 0 ;;
+    "release create")
+        exit 0
+        ;;
+    "release upload")
+        asset_path=$3
+        asset_name=$(basename "$asset_path")
+        asset_sha=$(sha256sum "$asset_path" | awk '{ print $1 }')
+        printf '%s|sha256:%s\n' "$asset_name" "$asset_sha" >> "$GH_ASSETS"
+        exit 0
+        ;;
 esac
+if [ "$1" = api ]; then
+    asset_name=$(printf '%s\n' "$*" | sed -n 's/.*select(.name == "\([^"]*\)").*/\1/p')
+    awk -F '|' -v expected="$asset_name" '$1 == expected { print $2 }' "$GH_ASSETS"
+    exit 0
+fi
+exit 1
 EOF
 chmod +x "$FAKE_BIN/gh"
 
 run_publisher()
 {
     : > "$GH_LOG"
-    PATH="$FAKE_BIN:$PATH" GH_LOG="$GH_LOG" FAKE_RELEASE_EXISTS="${FAKE_RELEASE_EXISTS:-0}"         FAKE_EXISTING_ASSET="${FAKE_EXISTING_ASSET:-}"         sh "$REPO/scripts/publish-package.sh" "$MANIFEST"
+    PATH="$FAKE_BIN:$PATH" GH_LOG="$GH_LOG" GH_ASSETS="$GH_ASSETS" \
+        FAKE_RELEASE_EXISTS="${FAKE_RELEASE_EXISTS:-0}" \
+        sh "$REPO/scripts/publish-package.sh" "$MANIFEST"
 }
 
 if run_publisher >/dev/null 2>&1; then pass "valid RC publication succeeds"; else fail "valid RC publication succeeds"; fi
@@ -88,13 +103,18 @@ grep -q "release create $TAG .*--prerelease" "$GH_LOG" &&
     pass "RC creates a prerelease" || fail "RC creates a prerelease"
 grep -q "release upload $TAG $ARCHIVE" "$GH_LOG" &&
     pass "archive is uploaded" || fail "archive is uploaded"
+grep -q "release upload $TAG $MANIFEST" "$GH_LOG" &&
+    pass "manifest is uploaded" || fail "manifest is uploaded"
 
 FAKE_RELEASE_EXISTS=1
-FAKE_EXISTING_ASSET="$PACKAGE.tar.gz"
+: > "$GH_ASSETS"
+printf '%s|sha256:%s\n' "$PACKAGE.tar.gz" "$SHA" >> "$GH_ASSETS"
+MANIFEST_SHA=$(sha256sum "$MANIFEST" | awk '{ print $1 }')
+printf '%s|sha256:%s\n' "$PACKAGE.release" "$MANIFEST_SHA" >> "$GH_ASSETS"
 if run_publisher >/dev/null 2>&1; then pass "existing release and asset are retry-safe"; else fail "existing release and asset are retry-safe"; fi
 if grep -q "release create" "$GH_LOG"; then fail "retry does not recreate release"; else pass "retry does not recreate release"; fi
 if grep -q "release upload" "$GH_LOG"; then fail "retry does not reupload asset"; else pass "retry does not reupload asset"; fi
-unset FAKE_RELEASE_EXISTS FAKE_EXISTING_ASSET
+unset FAKE_RELEASE_EXISTS
 
 cp "$MANIFEST" "$MANIFEST.good"
 sed 's/^SHA256=.*/SHA256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/' "$MANIFEST.good" > "$MANIFEST"
@@ -111,12 +131,12 @@ git -C "$REMOTE_TWO" tag "$TAG" "$COMMIT"
 
 # Existing release without the archive must resume by uploading only the asset.
 FAKE_RELEASE_EXISTS=1
-FAKE_EXISTING_ASSET=""
+: > "$GH_ASSETS"
 if run_publisher >/dev/null 2>&1; then pass "existing release without asset resumes successfully"; else fail "existing release without asset resumes successfully"; fi
 if grep -q "release create" "$GH_LOG"; then fail "resume does not recreate existing release"; else pass "resume does not recreate existing release"; fi
 grep -q "release upload $TAG $ARCHIVE" "$GH_LOG" &&
     pass "resume uploads missing asset" || fail "resume uploads missing asset"
-unset FAKE_RELEASE_EXISTS FAKE_EXISTING_ASSET
+unset FAKE_RELEASE_EXISTS
 
 # A syntactically valid but wrong COMMIT must be rejected before any GitHub mutation.
 cp "$MANIFEST" "$MANIFEST.good"
