@@ -79,8 +79,9 @@ A „Magic packet elküldve” azt jelenti, hogy a küldőprogram sikeresen lefu
 önmagában nem bizonyítja, hogy a távoli gép már felébredt.
 
 A `--version` csak a géppel is könnyen feldolgozható verzióazonosítót írja ki,
-például `v1.4.0 r20261004`. A normál futások bannerében ugyanez az adat jelenik
-meg a `VERSION` és `RELEASE` fájlból.
+például final kiadásnál `v1.4.0 r20261004`, RC csomagnál pedig
+`v1.4.0-rc2 r20261004`. A normál futások bannerében ugyanez az adat jelenik
+meg a telepített `VERSION` és `RELEASE` fájlból.
 
 ## Bash completion
 
@@ -115,7 +116,8 @@ sh scripts/build-package.sh
 A script interaktívan megkérdezi, hogy release candidate (RC) vagy végleges
 kiadás készül. Az RC sorszámát a jelenlegi VERSION-hoz tartozó Git tagekből
 határozza meg, a RELEASE értékét pedig a csomag készítésének dátumára állítja.
-A VERSION-t a fejlesztő kezeli kézzel.
+A repository alap-VERSION-jét a fejlesztő kezeli kézzel; RC buildnél a builder
+csak a csomagba kerülő VERSION-t egészíti ki automatikusan `-rcN` utótaggal.
 
 A részletes verziózási és kiadási szabályokat a
 [docs/RELEASE.md](docs/RELEASE.md) dokumentálja.
