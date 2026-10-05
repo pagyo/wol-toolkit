@@ -301,7 +301,11 @@ choose_mode()
     printf '%s\n' '  1) Release candidate (RC)'
     printf '%s\n' '  2) Végleges kiadás'
     printf 'Választás [1-2]: '
-    IFS= read -r build_choice
+    if [ -r /dev/tty ]; then
+        IFS= read -r build_choice </dev/tty
+    else
+        IFS= read -r build_choice
+    fi
 
     case "$build_choice" in
         1) MODE="rc" ;;
@@ -378,7 +382,11 @@ confirm_build()
     [ -n "${1:-}" ] && return
 
     printf '\nElkészítsem a csomagot? [i/N]: '
-    IFS= read -r build_confirm
+    if [ -r /dev/tty ]; then
+        IFS= read -r build_confirm </dev/tty
+    else
+        IFS= read -r build_confirm
+    fi
     case "$build_confirm" in
         i|I|igen|IGEN|Igen) ;;
         *)
