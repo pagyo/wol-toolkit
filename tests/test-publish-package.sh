@@ -22,6 +22,8 @@ FAKE_BIN="$TEST_ROOT/bin"
 GH_LOG="$TEST_ROOT/gh.log"
 GH_ASSETS="$TEST_ROOT/gh-assets.log"
 : > "$GH_ASSETS"
+GH_RELEASES="$TEST_ROOT/gh-releases.log"
+: > "$GH_RELEASES"
 mkdir -p "$REPO/scripts/lib" "$REPO/dist" "$FAKE_BIN"
 cp "$PUBLISHER" "$REPO/scripts/publish-package.sh"
 cp "$PARSER" "$REPO/scripts/lib/release-manifest.awk"
@@ -73,6 +75,9 @@ case "$1 $2" in
     "release create")
         exit 0
         ;;
+    "release delete")
+        exit 0
+        ;;
     "release upload")
         asset_path=$4
         asset_name=$(basename "$asset_path")
@@ -82,6 +87,12 @@ case "$1 $2" in
         ;;
 esac
 if [ "$1" = api ]; then
+    case "$2" in
+        *"/releases?per_page=100")
+            cat "$GH_RELEASES"
+            exit 0
+            ;;
+    esac
     asset_name=$(printf '%s\n' "$*" | sed -n 's/.*select(.name == "\([^"]*\)").*/\1/p')
     awk -F '|' -v expected="$asset_name" '$1 == expected { print $2 }' "$GH_ASSETS"
     exit 0
@@ -93,7 +104,7 @@ chmod +x "$FAKE_BIN/gh"
 run_publisher()
 {
     : > "$GH_LOG"
-    PATH="$FAKE_BIN:$PATH" GH_LOG="$GH_LOG" GH_ASSETS="$GH_ASSETS" \
+    PATH="$FAKE_BIN:$PATH" GH_LOG="$GH_LOG" GH_ASSETS="$GH_ASSETS" GH_RELEASES="$GH_RELEASES" \
         FAKE_RELEASE_EXISTS="${FAKE_RELEASE_EXISTS:-0}" \
         sh "$REPO/scripts/publish-package.sh" "$MANIFEST"
 }
@@ -187,6 +198,62 @@ grep -q "release create $FINAL_TAG " "$GH_LOG" &&
 if grep -q -- "--prerelease" "$GH_LOG"; then fail "final is not marked prerelease"; else pass "final is not marked prerelease"; fi
 grep -q "release upload $FINAL_TAG $FINAL_ARCHIVE" "$GH_LOG" &&
     pass "final archive is uploaded" || fail "final archive is uploaded"
+
+
+# Cleanup policy: only superseded GitHub Releases are deleted. Git tags are never touched.
+: > "$GH_RELEASES"
+printf '%s\n' "v9.8.7-rc1" "v9.8.7-rc2" "v9.8.6-rc9" "v9.8.7" "v9.7.9" > "$GH_RELEASES"
+MANIFEST="$REPO/dist/$PACKAGE.release"
+FAKE_RELEASE_EXISTS=1
+: > "$GH_ASSETS"
+printf '%s|sha256:%s\n' "$PACKAGE.tar.gz" "$SHA" >> "$GH_ASSETS"
+MANIFEST_SHA=$(sha256sum "$MANIFEST" | awk '{ print $1 }')
+printf '%s|sha256:%s\n' "$PACKAGE.release" "$MANIFEST_SHA" >> "$GH_ASSETS"
+if run_publisher >/dev/null 2>&1; then pass "RC cleanup run succeeds"; else fail "RC cleanup run succeeds"; fi
+if grep -q "release delete v9.8.7-rc2" "$GH_LOG"; then fail "older RC never deletes newer RC"; else pass "older RC never deletes newer RC"; fi
+if grep -q "release delete" "$GH_LOG"; then fail "rc1 has no older RC to delete"; else pass "rc1 has no older RC to delete"; fi
+
+# Publishing rc2 deletes rc1, but not rc3 or unrelated releases.
+RC2_VERSION="9.8.7-rc2"
+RC2_TAG="v$RC2_VERSION"
+RC2_PACKAGE="wol-toolkit-$RC2_VERSION-r$RELEASE"
+RC2_ARCHIVE="$REPO/dist/$RC2_PACKAGE.tar.gz"
+RC2_MANIFEST="$REPO/dist/$RC2_PACKAGE.release"
+printf 'rc2 archive payload\n' > "$RC2_ARCHIVE"
+RC2_SHA=$(sha256sum "$RC2_ARCHIVE" | awk '{ print $1 }')
+git -C "$REPO" tag "$RC2_TAG"
+git -C "$REPO" push -q "$REMOTE_ONE" "$RC2_TAG"
+git -C "$REPO" push -q "$REMOTE_TWO" "$RC2_TAG"
+cat > "$RC2_MANIFEST" <<EOF
+VERSION=$RC2_VERSION
+RELEASE=$RELEASE
+TAG=$RC2_TAG
+COMMIT=$COMMIT
+TYPE=rc
+ARCHIVE=$RC2_PACKAGE.tar.gz
+SHA256=$RC2_SHA
+EOF
+MANIFEST="$RC2_MANIFEST"
+: > "$GH_ASSETS"
+printf '%s\n' "v9.8.7-rc1" "v9.8.7-rc2" "v9.8.7-rc3" "v9.8.6-rc9" "v9.8.7" "v9.7.9" > "$GH_RELEASES"
+if run_publisher >/dev/null 2>&1; then pass "newer RC cleanup succeeds"; else fail "newer RC cleanup succeeds"; fi
+grep -q "release delete v9.8.7-rc1" "$GH_LOG" && pass "rc2 deletes rc1 release" || fail "rc2 deletes rc1 release"
+if grep -q "release delete v9.8.7-rc3" "$GH_LOG"; then fail "rc2 does not delete rc3"; else pass "rc2 does not delete rc3"; fi
+if grep -q "release delete v9.8.6-rc9" "$GH_LOG"; then fail "RC cleanup stays on same patch"; else pass "RC cleanup stays on same patch"; fi
+
+# Final 9.8.7 deletes older same-series finals and RCs up to patch 7, but not newer patch or another minor.
+MANIFEST="$FINAL_MANIFEST"
+: > "$GH_ASSETS"
+printf '%s\n' "v9.8.6" "v9.8.6-rc9" "v9.8.7-rc1" "v9.8.7" "v9.8.8" "v9.8.8-rc1" "v9.7.9" > "$GH_RELEASES"
+if run_publisher >/dev/null 2>&1; then pass "final cleanup succeeds"; else fail "final cleanup succeeds"; fi
+grep -q "release delete v9.8.6 " "$GH_LOG" && pass "final deletes older same-series final" || fail "final deletes older same-series final"
+grep -q "release delete v9.8.7-rc1 " "$GH_LOG" && pass "final deletes same-version RC" || fail "final deletes same-version RC"
+grep -q "release delete v9.8.6-rc9 " "$GH_LOG" && pass "final deletes older same-series RC" || fail "final deletes older same-series RC"
+if grep -q "release delete v9.8.8" "$GH_LOG"; then fail "final does not delete newer patch"; else pass "final does not delete newer patch"; fi
+if grep -q "release delete v9.7.9" "$GH_LOG"; then fail "final does not delete another minor"; else pass "final does not delete another minor"; fi
+if grep -q -- "--cleanup-tag" "$GH_LOG"; then fail "cleanup never requests Git tag deletion"; else pass "cleanup never requests Git tag deletion"; fi
+
+unset FAKE_RELEASE_EXISTS
 
 printf '\nResult: %s passed, %s failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
