@@ -520,6 +520,7 @@ write_release_manifest()
         printf 'VERSION=%s\n' "$PACKAGE_VERSION"
         printf 'RELEASE=%s\n' "$RELEASE"
         printf 'TAG=%s\n' "$PLANNED_TAG"
+        printf 'COMMIT=%s\n' "$manifest_commit"
         printf 'TYPE=%s\n' "$manifest_type"
         printf 'ARCHIVE=%s.tar.gz\n' "$PACKAGE_NAME"
         printf 'SHA256=%s\n' "$manifest_sha256"
