@@ -176,6 +176,13 @@ else
     printf '%s\n' "$RC1_OUTPUT" >&2
 fi
 assert_archive_contents "$RC1_PACKAGE" "$RC1_ARCHIVE"
+RC1_ARCHIVE_VERSION=$(tar -xOf "$RC1_ARCHIVE" "$RC1_PACKAGE/VERSION")
+[ "$RC1_ARCHIVE_VERSION" = "$TEST_VERSION-rc1" ] &&
+    pass "RC package embeds rc1 in VERSION" ||
+    fail "RC package embeds rc1 in VERSION"
+[ "$(IFS= read -r value < "$TEST_REPO/VERSION"; printf '%s' "$value")" = "$TEST_VERSION" ] &&
+    pass "RC build leaves repository VERSION unchanged" ||
+    fail "RC build leaves repository VERSION unchanged"
 
 case "$RC1_OUTPUT" in
     *"A RELEASE módosult, és commitba került."*)
@@ -246,6 +253,10 @@ RC2_ARCHIVE="$TEST_REPO/dist/$RC2_PACKAGE.tar.gz"
 BEFORE_RC2=$(git -C "$TEST_REPO" rev-parse HEAD)
 RC2_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc)
 [ -f "$RC2_ARCHIVE" ] && pass "published RC increments rc1 to rc2" || fail "published RC increments rc1 to rc2"
+RC2_ARCHIVE_VERSION=$(tar -xOf "$RC2_ARCHIVE" "$RC2_PACKAGE/VERSION")
+[ "$RC2_ARCHIVE_VERSION" = "$TEST_VERSION-rc2" ] &&
+    pass "RC package embeds rc2 in VERSION" ||
+    fail "RC package embeds rc2 in VERSION"
 AFTER_RC2=$(git -C "$TEST_REPO" rev-parse HEAD)
 [ "$AFTER_RC2" = "$BEFORE_RC2" ] && pass "unchanged RELEASE does not create empty commit" || fail "unchanged RELEASE does not create empty commit"
 case "$RC2_OUTPUT" in
@@ -281,6 +292,10 @@ WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --final >/dev/n
 [ -f "$FINAL_ARCHIVE" ] &&
     pass "final package created without channel marker" ||
     fail "final package created without channel marker"
+FINAL_ARCHIVE_VERSION=$(tar -xOf "$FINAL_ARCHIVE" "$FINAL_PACKAGE/VERSION")
+[ "$FINAL_ARCHIVE_VERSION" = "$TEST_VERSION" ] &&
+    pass "final package embeds base VERSION" ||
+    fail "final package embeds base VERSION"
 
 FINAL_TAG="v$TEST_VERSION"
 [ "$(git -C "$TEST_REPO" rev-parse "$FINAL_TAG^{}" 2>/dev/null)" = "$(git -C "$TEST_REPO" rev-parse HEAD)" ] &&
