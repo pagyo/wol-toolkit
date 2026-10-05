@@ -217,8 +217,9 @@ A csomagkészítő:
 12. ha a RELEASE megváltozott, Git commitban rögzíti;
 13. szükség esetén lecseréli a még nem publikált helyi release taget;
 14. létrehozza az RC-hez vagy final kiadáshoz tartozó helyi Git taget;
-15. a sikeres build release tagjét automatikusan publikálja az összes beállított push repositoryba;
-16. eltávolítja az ideiglenes staging könyvtárat.
+15. elkészíti és validálja a release manifestet, benne a tag által jelölt COMMIT és az archívum SHA256 értékével;
+16. a sikeres build release tagjét automatikusan publikálja az összes beállított push repositoryba;
+17. eltávolítja az ideiglenes staging könyvtárat.
 
 A builder a `main` ágat nem pusholja. A build megkezdésének feltétele,
 hogy a kiinduló helyi commit már minden beállított push repository `main`
@@ -406,7 +407,9 @@ A package build és a GitHub publikáció tudatosan külön folyamat. A
 az archívum elkészült, VERSION és RELEASE értéke rögzített, a hozzá tartozó
 Git tag létrejött és minden beállított Git push repositoryba publikálódott.
 
-A builder a sikeresen minden Git push célra publikált tag után a `dist/` könyvtárban egy `.release` manifestet is készít. A manifest `KEY=VALUE` adatfájl, amely a VERSION, RELEASE, TAG, TYPE, ARCHIVE és SHA256 mezőket rögzíti. A fájlt nem shellként source-oljuk: a `scripts/lib/release-manifest.awk` POSIX AWK parser olvassa és validálja. A manifest csak a sikeres tag-publikáció után készül el, ezért ez a két tranzakció közötti tartós átadási pont.
+A builder a helyi release tag létrehozása után, de még annak távoli publikálása előtt a `dist/` könyvtárban elkészíti és validálja a `.release` manifestet. A manifest `KEY=VALUE` adatfájl, amely a VERSION, RELEASE, TAG, COMMIT, TYPE, ARCHIVE és SHA256 mezőket rögzíti. A COMMIT a release tag által jelölt pontos Git commit, az SHA256 pedig az elkészült archívumot köti a manifesthez. A fájlt nem shellként source-oljuk: a `scripts/lib/release-manifest.awk` POSIX AWK parser olvassa és validálja.
+
+Ez a sorrend azért fontos, mert a távoli tag-publikálás már visszafordíthatatlan kiadási lépés. Ha a manifest elkészítése vagy validálása hibázik, még egyetlen távoli release tag sem kerül kiadásra. Ha viszont a tag push csak részben sikerül, a már elkészült manifest megmarad, és ugyanannak a tagnek a publikálása javítható anélkül, hogy új buildet kellene indítani. A manifest ezért tartós build-metaadat és átadási pont, nem önmagában a sikeres távoli tag-publikáció bizonyítéka. A későbbi publishernek külön ellenőriznie kell, hogy a manifest TAG/COMMIT párja minden beállított push repositoryban pontosan megegyezik.
 
 A későbbi `publish-package.sh` ebből a már elkészült állapotból dolgozik.
 Feladata a csomag és a hozzá tartozó tag konzisztenciájának ellenőrzése, a
