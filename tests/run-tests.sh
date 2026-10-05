@@ -8,10 +8,9 @@ PASS=0
 FAIL=0
 
 if [ -t 1 ] || [ -t 2 ]; then
-    ESC=$(printf '\\033')
-    RED="${ESC}[31m"
-    GREEN="${ESC}[32m"
-    RESET="${ESC}[0m"
+    RED=$(printf '\033[31m')
+    GREEN=$(printf '\033[32m')
+    RESET=$(printf '\033[0m')
 else
     RED=''
     GREEN=''
