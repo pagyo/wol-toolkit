@@ -73,10 +73,11 @@ select_manifest()
             sort_key=$(printf '%s\n' "$version" | awk '
                 {
                     value = $0
+                    is_final = (value !~ /-rc[0-9]+$/)
                     sub(/-rc/, ".", value)
                     split(value, part, /\./)
                     rc = (part[4] == "" ? 0 : part[4] + 0)
-                    printf "%010d.%010d.%010d.%010d", part[1] + 0, part[2] + 0, part[3] + 0, rc
+                    printf "%010d.%010d.%010d.%01d.%010d", part[1] + 0, part[2] + 0, part[3] + 0, is_final, rc
                 }')
             printf '%s|%s|%s|%s\n' "$sort_key" "$version" "$release" "$candidate" >> "$unsorted_choices"
         fi
