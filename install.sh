@@ -79,7 +79,7 @@ install_file()
     install_file_dst="$2"
     install_file_mode="$3"
 
-    if command -v install >/dev/null 2>&1; then
+    if type install >/dev/null 2>&1; then
         install -m "$install_file_mode" "$install_file_src" "$install_file_dst"
     else
         cp "$install_file_src" "$install_file_dst"
@@ -111,7 +111,7 @@ fi
 
 WOL_BACKEND=""
 for wol_backend_candidate in wakeonlan etherwake ether-wake wakelan; do
-    if command -v "$wol_backend_candidate" >/dev/null 2>&1; then
+    if type "$wol_backend_candidate" >/dev/null 2>&1; then
         if [ -z "$WOL_BACKEND" ]; then
             WOL_BACKEND="$wol_backend_candidate"
         fi
