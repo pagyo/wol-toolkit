@@ -400,6 +400,7 @@ DIST_DIR="$BASE/dist"
 STAGE_ROOT="$DIST_DIR/.stage-$$"
 STAGE_DIR="$STAGE_ROOT/$PACKAGE_NAME"
 ARCHIVE="$DIST_DIR/$PACKAGE_NAME.tar.gz"
+MANIFEST="$DIST_DIR/$PACKAGE_NAME.release"
 
 ##
 # Removes the process-specific staging directory on normal exit or interruption.
@@ -495,7 +496,52 @@ EOF
 
 publish_release_tag
 
-printf '\nCsomag elkészült:\n%s\n\n' "$ARCHIVE"
+archive_sha256()
+{
+    if type sha256sum >/dev/null 2>&1; then
+        sha256sum "$ARCHIVE" | awk '{ print $1 }'
+        return
+    fi
+    if type openssl >/dev/null 2>&1; then
+        openssl dgst -sha256 "$ARCHIVE" | awk '{ print $NF }'
+        return
+    fi
+
+    echo "HIBA: a release manifesthez sha256sum vagy openssl szükséges." >&2
+    exit 1
+}
+
+write_release_manifest()
+{
+    manifest_sha256=$(archive_sha256)
+    manifest_type="$MODE"
+    manifest_tmp="$MANIFEST.tmp-$"
+
+    {
+        printf 'VERSION=%s\n' "$PACKAGE_VERSION"
+        printf 'RELEASE=%s\n' "$RELEASE"
+        printf 'TAG=%s\n' "$PLANNED_TAG"
+        printf 'TYPE=%s\n' "$manifest_type"
+        printf 'ARCHIVE=%s.tar.gz\n' "$PACKAGE_NAME"
+        printf 'SHA256=%s\n' "$manifest_sha256"
+    } > "$manifest_tmp"
+
+    if awk -v mode=validate -f "$BASE/scripts/lib/release-manifest.awk" "$manifest_tmp"; then
+        mv "$manifest_tmp" "$MANIFEST"
+    else
+        rm -f "$manifest_tmp"
+        echo "HIBA: az elkészült release manifest érvénytelen." >&2
+        exit 1
+    fi
+}
+
+# A manifest is publishable only after the release tag reached every configured
+# Git push repository. A failed tag publication therefore leaves no valid
+# publication hand-off behind.
+write_release_manifest
+
+printf '\nCsomag elkészült:\n%s\n' "$ARCHIVE"
+printf 'Release manifest:\n%s\n\n' "$MANIFEST"
 if [ "$RELEASE_COMMITTED" = "yes" ]; then
     printf 'A RELEASE módosult, és commitba került.\n'
 else
