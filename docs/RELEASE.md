@@ -1,5 +1,20 @@
 # WOL Toolkit – disztribúciós csomag készítése
 
+## Tartalomjegyzék
+
+- [1. Felelősségi határ](#1-felelősségi-határ)
+- [2. Programverzió: MAJOR.MINOR.PATCH](#2-programverzió-majorminorpatch)
+- [3. Release candidate és végleges csomag](#3-release-candidate-és-végleges-csomag)
+- [4. RC sorszám](#4-rc-sorszám)
+- [5. RELEASE](#5-release)
+- [6. Frissítési sorrend](#6-frissítési-sorrend)
+- [7. Csomagnevek](#7-csomagnevek)
+- [8. A build-package.sh csomagolási feladata](#8-a-build-packagesh-csomagolási-feladata)
+- [9. Package build folyamatábra](#9-package-build-folyamatábra)
+- [10. Interaktív és automatizált használat](#10-interaktív-és-automatizált-használat)
+- [11. Példa teljes életciklusra](#11-példa-teljes-életciklusra)
+- [12. Kiadás és publikálás határa](#12-kiadás-és-publikálás-határa)
+
 Ez a dokumentum a `scripts/build-package.sh` feladatát és a WOL Toolkit
 kiadási csomagjainál használt verziózási szabályokat rögzíti.
 
