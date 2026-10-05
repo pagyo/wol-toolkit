@@ -17,6 +17,9 @@ else
     RESET=''
 fi
 
+export WOL_TEST_RED="$RED"
+export WOL_TEST_RESET="$RESET"
+
 START_TIME=$(date '+%Y-%m-%d %H:%M:%S %z')
 printf 'WOL Toolkit test run: %s\n' "$START_TIME"
 
@@ -43,7 +46,7 @@ run_test()
         printf '=== PASS: %s ===\n' "$test_name"
     else
         FAIL=$((FAIL + 1))
-        printf '%s=== FAIL: %s ===%s\n' "$RED" "$test_name" "$RESET" >&2
+        printf '=== FAIL: %s ===\n' "$test_name" >&2
     fi
 }
 
