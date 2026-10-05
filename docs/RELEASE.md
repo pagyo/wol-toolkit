@@ -145,7 +145,7 @@ A telepítő a kiadások frissességét hierarchikusan hasonlítja össze:
 1. először a numerikus alapverziót (`MAJOR.MINOR.PATCH`);
 2. azonos alapverziónál az RC/final állapotot, ahol
    `rc1 < rc2 < rc3 < ... < final`;
-4. a `RELEASE` értékét csak akkor, ha a teljes effektív VERSION azonos.
+3. a `RELEASE` értékét csak akkor, ha a teljes effektív VERSION azonos.
 
 Például `1.4.0-rc2 r20261004` újabb, mint
 `1.4.0-rc1 r20991231`, és `1.4.0 r20261004` újabb, mint bármely
@@ -181,8 +181,8 @@ FINAL: v1.4.0
 A csomagkészítő:
 
 1. ellenőrzi, hogy Git repositoryban fut és nincs nem commitolt tracked változás;
-2. read-only lekérdezéssel ellenőrzi, hogy a helyi `HEAD` pontosan megegyezik az összes `origin` push repository `main` ágával; eltérés vagy elérhetetlen repository esetén a build leáll, automatikus push nem történik;
-4. beolvassa a VERSION értékét;
+2. read-only lekérdezéssel ellenőrzi, hogy a helyi `HEAD` pontosan megegyezik az összes `origin` push repository `main` ágával; eltérés vagy elérhetetlen repository esetén a build leáll, a `main` automatikus pusholása nem történik;
+3. beolvassa a VERSION értékét;
 4. meghatározza a választott kiadási állapotot (RC vagy final);
 5. ellenőrzi az összes `origin` push repository release-tag állapotát;
 6. RC esetén a minden távoli repositoryban publikált tagekből meghatározza a következő RC-sorszámot;
@@ -194,7 +194,8 @@ A csomagkészítő:
 12. ha a RELEASE megváltozott, Git commitban rögzíti;
 13. szükség esetén lecseréli a még nem publikált helyi release taget;
 14. létrehozza az RC-hez vagy final kiadáshoz tartozó helyi Git taget;
-15. eltávolítja az ideiglenes staging könyvtárat.
+15. a sikeres build release tagjét automatikusan publikálja az összes beállított push repositoryba;
+16. eltávolítja az ideiglenes staging könyvtárat.
 
 A builder nem pushol. A build megkezdésének feltétele, hogy a kiinduló helyi commit már minden beállított push repository `main` ágán pontosan ugyanaz legyen. Ezt a builder `git ls-remote` lekérdezésekkel ellenőrzi; eltérés esetén megmutatja az érintett repositoryt és leáll, a szinkronizálást a fejlesztő végzi kézzel. A futás végén egyértelműen jelzi, hogy a RELEASE
 módosult-e és készült-e hozzá commit, valamint kiírja a létrehozott Git taget.
