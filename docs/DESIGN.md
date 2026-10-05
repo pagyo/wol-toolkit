@@ -1,5 +1,20 @@
 # WOL Toolkit – Design
 
+## Tartalomjegyzék
+
+- [1. Alapelvek](#1-alapelvek)
+- [2. Repository- és telepítési struktúra](#2-repository-és-telepítési-struktúra)
+- [3. Shell és AWK felelőssége](#3-shell-és-awk-felelőssége)
+- [4. POSIX shell konvenciók](#4-posix-shell-konvenciók)
+- [5. CLI és gépi interfészek](#5-cli-és-gépi-interfészek)
+- [6. WOL-küldés](#6-wol-küldés)
+- [7. VERSION és RELEASE](#7-version-és-release)
+- [8. Biztonságos telepítés, frissítés és eltávolítás](#8-biztonságos-telepítés-frissítés-és-eltávolítás)
+- [9. Tesztelési stratégia](#9-tesztelési-stratégia)
+- [10. Kompatibilitási határok](#10-kompatibilitási-határok)
+- [11. Dokumentációs szabály](#11-dokumentációs-szabály)
+- [12. Release tranzakció](#12-release-tranzakció)
+
 Ez a dokumentum a WOL Toolkit jelenlegi architektúráját és a tartós
 tervezési döntéseket rögzíti. A felhasználói dokumentáció a repository
 gyökerében található `README.md`, a még nyitott fejlesztési feladatokat pedig
