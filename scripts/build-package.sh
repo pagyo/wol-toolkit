@@ -140,7 +140,7 @@ $source_urls
 EOF
 
     if [ "$source_mismatch" = "yes" ]; then
-        printf 'A builder nem pushol automatikusan. Szinkronizáld kézzel a repositorykat, majd indítsd újra.\n' >&2
+        printf 'A builder a main ágat nem pusholja automatikusan. Szinkronizáld kézzel a repositorykat, majd indítsd újra.\n' >&2
         exit 1
     fi
 }
