@@ -240,6 +240,61 @@ rc_compare_result=$(sh -c '
     pass "install: final is newer than rc2" ||
     fail "install: final is newer than rc2"
 
+# Numeric VERSION ordering must not depend on lexical string ordering.
+# This matrix deliberately crosses single/double-digit RC numbers and version
+# component boundaries so BusyBox/POSIX AWK behavior is exercised explicitly.
+check_version_order()
+{
+    check_name="$1"
+    check_left="$2"
+    check_right="$3"
+    check_expected="$4"
+
+    check_actual=$(sh -c '
+        . "$1/lib/install-common.sh"
+        compare_versions "$2" "$3"
+    ' sh "$BASE" "$check_left" "$check_right")
+
+    [ "$check_actual" = "$check_expected" ] &&
+        pass "install: version order $check_name" ||
+        fail "install: version order $check_name"
+}
+
+check_version_order "rc7 < rc12" "1.4.0-rc7" "1.4.0-rc12" "-1"
+check_version_order "rc9 < rc10" "1.4.0-rc9" "1.4.0-rc10" "-1"
+check_version_order "rc10 < rc11" "1.4.0-rc10" "1.4.0-rc11" "-1"
+check_version_order "rc12 > rc7" "1.4.0-rc12" "1.4.0-rc7" "1"
+check_version_order "rc12 = rc12" "1.4.0-rc12" "1.4.0-rc12" "0"
+check_version_order "rc12 < final" "1.4.0-rc12" "1.4.0" "-1"
+check_version_order "final > rc12" "1.4.0" "1.4.0-rc12" "1"
+check_version_order "patch 9 < 10" "1.4.9" "1.4.10" "-1"
+check_version_order "minor 9 < 10" "1.9.0" "1.10.0" "-1"
+check_version_order "major 9 < 10" "9.0.0" "10.0.0" "-1"
+check_version_order "missing patch equals zero" "1.4" "1.4.0" "0"
+check_version_order "newer patch beats RC state" "1.4.1-rc1" "1.4.0" "1"
+check_version_order "older patch loses despite final" "1.4.0" "1.4.1-rc1" "-1"
+
+# Reproduce the real installer decision that exposed the rc7 -> rc12 bug.
+rc7_to_rc12_result=$(TARGET_VERSION="1.4.0-rc12" TARGET_RELEASE="20261005" sh -c '
+    . "$1/lib/install-common.sh"
+    WOL_INSTALLED_VERSION="1.4.0-rc7"
+    WOL_INSTALLED_RELEASE="20261005"
+    installed_is_same_or_newer
+' sh "$BASE"; printf '%s' "$?")
+[ "$rc7_to_rc12_result" = "1" ] &&
+    pass "install: installed rc7 does not block rc12 upgrade" ||
+    fail "install: installed rc7 does not block rc12 upgrade"
+
+rc12_to_rc7_result=$(TARGET_VERSION="1.4.0-rc7" TARGET_RELEASE="20991231" sh -c '
+    . "$1/lib/install-common.sh"
+    WOL_INSTALLED_VERSION="1.4.0-rc12"
+    WOL_INSTALLED_RELEASE="19000101"
+    installed_is_same_or_newer
+' sh "$BASE"; printf '%s' "$?")
+[ "$rc12_to_rc7_result" = "0" ] &&
+    pass "install: installed rc12 blocks rc7 downgrade regardless of RELEASE" ||
+    fail "install: installed rc12 blocks rc7 downgrade regardless of RELEASE"
+
 release_precedence_result=$(TARGET_VERSION="$PROGRAM_VERSION-rc2" TARGET_RELEASE="19000101" sh -c '
     . "$1/lib/install-common.sh"
     WOL_INSTALLED_VERSION="$2-rc1"
