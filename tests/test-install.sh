@@ -175,6 +175,70 @@ case "$older_version_output" in
 esac
 expect_symlink "install: older VERSION is upgraded" "$PREFIX/bin/wol" "../share/wol-toolkit/bin/wol.sh"
 
+# RC/final ordering belongs to VERSION. RELEASE decides only when the complete
+# VERSION, including its RC suffix, is identical.
+printf '%s\n' "$PROGRAM_VERSION-rc1" > "$PREFIX/share/wol-toolkit/VERSION"
+printf '%s\n' "20991231" > "$PREFIX/share/wol-toolkit/RELEASE"
+rc1_to_final_output=$(WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/install.sh")
+case "$rc1_to_final_output" in
+    *"WOL Toolkit v$PROGRAM_VERSION-rc1 r20991231 eltavolitasa..."*)
+        pass "install: final VERSION is newer than RC regardless of RELEASE"
+        ;;
+    *)
+        fail "install: final VERSION is newer than RC regardless of RELEASE"
+        ;;
+esac
+
+printf '%s\n' "$PROGRAM_VERSION-rc2" > "$PREFIX/share/wol-toolkit/VERSION"
+printf '%s\n' "19000101" > "$PREFIX/share/wol-toolkit/RELEASE"
+final_to_rc_output=$(TARGET_VERSION="$PROGRAM_VERSION-rc2" TARGET_RELEASE="$PROGRAM_RELEASE" sh -c '
+    . "$1/lib/install-common.sh"
+    WOL_INSTALLED_VERSION="$2"
+    WOL_INSTALLED_RELEASE="$3"
+    installed_is_same_or_newer
+' sh "$BASE" "$PROGRAM_VERSION" "$PROGRAM_RELEASE" 2>/dev/null)
+if [ "$final_to_rc_output" = "" ]; then
+    pass "install: final VERSION is newer than RC"
+else
+    fail "install: final VERSION is newer than RC"
+fi
+
+rc_compare_result=$(sh -c '
+    . "$1/lib/install-common.sh"
+    compare_versions "$2-rc1" "$2-rc2"
+' sh "$BASE" "$PROGRAM_VERSION")
+[ "$rc_compare_result" = "-1" ] &&
+    pass "install: rc2 is newer than rc1" ||
+    fail "install: rc2 is newer than rc1"
+
+rc_compare_result=$(sh -c '
+    . "$1/lib/install-common.sh"
+    compare_versions "$2-rc2" "$2"
+' sh "$BASE" "$PROGRAM_VERSION")
+[ "$rc_compare_result" = "-1" ] &&
+    pass "install: final is newer than rc2" ||
+    fail "install: final is newer than rc2"
+
+release_precedence_result=$(TARGET_VERSION="$PROGRAM_VERSION-rc2" TARGET_RELEASE="19000101" sh -c '
+    . "$1/lib/install-common.sh"
+    WOL_INSTALLED_VERSION="$2-rc1"
+    WOL_INSTALLED_RELEASE="20991231"
+    installed_is_same_or_newer
+' sh "$BASE" "$PROGRAM_VERSION"; printf '%s' "$?")
+[ "$release_precedence_result" = "1" ] &&
+    pass "install: RC ordering takes precedence over RELEASE" ||
+    fail "install: RC ordering takes precedence over RELEASE"
+
+same_rc_release_result=$(TARGET_VERSION="$PROGRAM_VERSION-rc2" TARGET_RELEASE="20261005" sh -c '
+    . "$1/lib/install-common.sh"
+    WOL_INSTALLED_VERSION="$2-rc2"
+    WOL_INSTALLED_RELEASE="20261004"
+    installed_is_same_or_newer
+' sh "$BASE" "$PROGRAM_VERSION"; printf '%s' "$?")
+[ "$same_rc_release_result" = "1" ] &&
+    pass "install: RELEASE decides between identical RC versions" ||
+    fail "install: RELEASE decides between identical RC versions"
+
 WOL_INSTALL_PREFIX="$PREFIX" WOL_SYSCONFDIR="$SYSCONFDIR" sh "$BASE/uninstall.sh" >/dev/null
 
 # Valid-looking metadata alone must not prove ownership.
