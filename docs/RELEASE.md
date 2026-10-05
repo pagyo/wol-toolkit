@@ -145,7 +145,7 @@ A telepítő a kiadások frissességét hierarchikusan hasonlítja össze:
 1. először a numerikus alapverziót (`MAJOR.MINOR.PATCH`);
 2. azonos alapverziónál az RC/final állapotot, ahol
    `rc1 < rc2 < rc3 < ... < final`;
-3. a `RELEASE` értékét csak akkor, ha a teljes effektív VERSION azonos.
+4. a `RELEASE` értékét csak akkor, ha a teljes effektív VERSION azonos.
 
 Például `1.4.0-rc2 r20261004` újabb, mint
 `1.4.0-rc1 r20991231`, és `1.4.0 r20261004` újabb, mint bármely
@@ -181,21 +181,22 @@ FINAL: v1.4.0
 A csomagkészítő:
 
 1. ellenőrzi, hogy Git repositoryban fut és nincs nem commitolt tracked változás;
-2. beolvassa a VERSION értékét;
-3. meghatározza a választott kiadási állapotot (RC vagy final);
-4. ellenőrzi az összes `origin` push repository release-tag állapotát;
-5. RC esetén a minden távoli repositoryban publikált tagekből meghatározza a következő RC-sorszámot;
-6. meghatározza az aktuális RELEASE dátumot;
-7. lefuttatja a teljes regressziós tesztkészletet;
-8. sikeres tesztek után kiírja a RELEASE értékét és összeállítja a staging könyvtárat; RC esetén a staging VERSION értéke `<VERSION>-rcN`, final esetén `<VERSION>`;
-9. beállítja a disztribúció fájljainak jogosultságait;
-10. létrehozza a `dist/` könyvtárban a `tar.gz` archívumot;
-11. ha a RELEASE megváltozott, Git commitban rögzíti;
-12. szükség esetén lecseréli a még nem publikált helyi release taget;
-13. létrehozza az RC-hez vagy final kiadáshoz tartozó helyi Git taget;
-14. eltávolítja az ideiglenes staging könyvtárat.
+2. read-only lekérdezéssel ellenőrzi, hogy a helyi `HEAD` pontosan megegyezik az összes `origin` push repository `main` ágával; eltérés vagy elérhetetlen repository esetén a build leáll, automatikus push nem történik;
+4. beolvassa a VERSION értékét;
+4. meghatározza a választott kiadási állapotot (RC vagy final);
+5. ellenőrzi az összes `origin` push repository release-tag állapotát;
+6. RC esetén a minden távoli repositoryban publikált tagekből meghatározza a következő RC-sorszámot;
+7. meghatározza az aktuális RELEASE dátumot;
+8. lefuttatja a teljes regressziós tesztkészletet;
+9. sikeres tesztek után kiírja a RELEASE értékét és összeállítja a staging könyvtárat; RC esetén a staging VERSION értéke `<VERSION>-rcN`, final esetén `<VERSION>`;
+10. beállítja a disztribúció fájljainak jogosultságait;
+11. létrehozza a `dist/` könyvtárban a `tar.gz` archívumot;
+12. ha a RELEASE megváltozott, Git commitban rögzíti;
+13. szükség esetén lecseréli a még nem publikált helyi release taget;
+14. létrehozza az RC-hez vagy final kiadáshoz tartozó helyi Git taget;
+15. eltávolítja az ideiglenes staging könyvtárat.
 
-A builder nem pushol. A futás végén egyértelműen jelzi, hogy a RELEASE
+A builder nem pushol. A build megkezdésének feltétele, hogy a kiinduló helyi commit már minden beállított push repository `main` ágán pontosan ugyanaz legyen. Ezt a builder `git ls-remote` lekérdezésekkel ellenőrzi; eltérés esetén megmutatja az érintett repositoryt és leáll, a szinkronizálást a fejlesztő végzi kézzel. A futás végén egyértelműen jelzi, hogy a RELEASE
 módosult-e és készült-e hozzá commit, valamint kiírja a létrehozott Git taget.
 A helyi commit és tag ellenőrizhető marad, és csak ezután kerül kézi push-sal
 a távoli repositorykba. A push szándékosan kézi biztonsági lépés: ha a
