@@ -211,7 +211,95 @@ A disztribúció futtatási, telepítési és felhasználói fájlokat tartalmaz
 A fejlesztői könyvtárak, például `.git`, `.idea`, `tests`, `docs` és
 `scripts` nem részei a telepíthető archívumnak.
 
-## 9. Interaktív és automatizált használat
+## 9. Package build folyamatábra
+
+```text
+                         PACKAGE BUILD
+
+                    +-------------------+
+                    |  Build indítása   |
+                    +---------+---------+
+                              |
+                              v
+                    +-------------------+
+                    | Tracked tree      |
+                    | tiszta?           |
+                    +---------+---------+
+                              |
+                    +---------+---------+
+                    |                   |
+                  nem                  igen
+                    |                   |
+                    v                   v
+                  STOP        +-------------------+
+                              | helyi HEAD ==     |
+                              | minden remote     |
+                              | main?             |
+                              +---------+---------+
+                                        |
+                              +---------+---------+
+                              |                   |
+                            nem                  igen
+                              |                   |
+                              v                   v
+                  +-------------------+   +-------------------+
+                  | STOP              |   | VERSION + RC/final|
+                  | main kézi sync    |   | meghatározása     |
+                  +-------------------+   +---------+---------+
+                                                  |
+                                                  v
+                                        +-------------------+
+                                        | remote tagek      |
+                                        | ellenőrzése       |
+                                        +---------+---------+
+                                                  |
+                                                  v
+                                        +-------------------+
+                                        | regressziós       |
+                                        | tesztek           |
+                                        +---------+---------+
+                                                  |
+                                        +---------+---------+
+                                        |                   |
+                                      FAIL                 PASS
+                                        |                   |
+                                        v                   v
+                                      STOP        +-------------------+
+                                                  | staging + tar.gz  |
+                                                  +---------+---------+
+                                                            |
+                                                            v
+                                                  +-------------------+
+                                                  | RELEASE commit    |
+                                                  | ha szükséges      |
+                                                  +---------+---------+
+                                                            |
+                                                            v
+                                                  +-------------------+
+                                                  | release tag       |
+                                                  | létrehozása       |
+                                                  +---------+---------+
+                                                            |
+                                                            v
+                                                  +-------------------+
+                                                  | TAG automatikus   |
+                                                  | push minden       |
+                                                  | push repositoryba |
+                                                  +---------+---------+
+                                                            |
+                                                            v
+                                                  +-------------------+
+                                                  | RC / final KIADVA |
+                                                  +-------------------+
+
+A builder a main ágat NEM pusholja.
+```
+
+A kétféle Git-művelet tudatosan különválik: a forrás `main` ágának
+szinkronizálása a build előfeltétele és kézi művelet. A sikeresen elkészült
+kiadás tagjának publikálása viszont a package build része és automatikus.
+
+## 10. Interaktív és automatizált használat
 
 Normál használatkor nem kell kézzel `rc1`, `rc2` vagy `final` értéket megadni.
 A script interaktívan megkérdezi, milyen csomag készüljön:
@@ -238,7 +326,7 @@ sh scripts/build-package.sh --final
 Ezek a kapcsolók a kiadási állapotot választják ki; az RC sorszám továbbra is
 a Git tagekből származik.
 
-## 10. Példa teljes életciklusra
+## 11. Példa teljes életciklusra
 
 ```text
 1.3                 történeti stabil kiadás
@@ -269,7 +357,7 @@ VERSION kézzel -> 2.0.0
 2.0.0               új major stabil kiadás
 ```
 
-## 11. Helyi kiadás és publikálás határa
+## 12. Kiadás és publikálás határa
 
 A csomagkészítő feladata egy konzisztens helyi kiadási állapot létrehozása:
 tesztelt archívum, RELEASE commit és az azt azonosító Git tag. Az RC tag azt
