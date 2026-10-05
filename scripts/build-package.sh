@@ -157,98 +157,65 @@ push_urls()
     git -C "$BASE" remote get-url --push --all origin
 }
 
-remote_tag_oid()
-{
-    remote_url="$1"
-    remote_tag="$2"
-    remote_output=$(git -C "$BASE" ls-remote --tags "$remote_url" "refs/tags/$remote_tag") ||
-        return 1
-    printf '%s\n' "$remote_output" | awk 'NR == 1 { print $1 }'
-}
-
 remote_check_failed()
 {
     failed_url="$1"
-    failed_tag="$2"
+    failed_pattern="$2"
     printf 'HIBA: a távoli repository állapota nem ellenőrizhető: %s\n' "$failed_url" >&2
-    printf 'Ellenőrzés:\n  git ls-remote --tags "%s" "refs/tags/%s"\n' "$failed_url" "$failed_tag" >&2
+    printf 'Ellenőrzés:\n  git ls-remote --tags "%s" "%s"\n' "$failed_url" "$failed_pattern" >&2
     printf 'A build biztonsági okból megszakadt.\n' >&2
     exit 1
 }
 
-inspect_remote_tag()
+##
+# Loads the release tags for VERSION once from every push repository and
+# requires every repository to expose the same tag names and object IDs.
+#
+# This replaces one network round trip per historical RC with one round trip
+# per repository.
+load_remote_release_tags()
 {
-    inspect_tag="$1"
-    inspect_total=0
-    inspect_present=0
-    inspect_missing_urls=""
-    inspect_first_oid=""
-    inspect_divergent="no"
-    if ! inspect_urls=$(push_urls 2>/dev/null); then
+    release_pattern="refs/tags/v$VERSION*"
+    release_reference=""
+    release_urls=$(push_urls 2>/dev/null) || {
         echo "HIBA: az origin push repositoryk nem olvashatók." >&2
-        echo 'Ellenőrzés: git remote get-url --push --all origin' >&2
         exit 1
-    fi
-    [ -n "$inspect_urls" ] || {
+    }
+    [ -n "$release_urls" ] || {
         echo "HIBA: az origin remote-hoz nincs push URL beállítva." >&2
-        echo 'Ellenőrzés: git remote get-url --push --all origin' >&2
         exit 1
     }
 
-    while IFS= read -r inspect_url; do
-        [ -n "$inspect_url" ] || continue
-        inspect_total=$((inspect_total + 1))
-        inspect_tmp="$BASE/.git/wol-remote-tag-$$"
-        if remote_tag_oid "$inspect_url" "$inspect_tag" > "$inspect_tmp"; then
-            IFS= read -r inspect_oid < "$inspect_tmp" || inspect_oid=""
-            rm -f "$inspect_tmp"
-        else
-            rm -f "$inspect_tmp"
-            remote_check_failed "$inspect_url" "$inspect_tag"
+    release_index=0
+    while IFS= read -r release_url; do
+        [ -n "$release_url" ] || continue
+        release_index=$((release_index + 1))
+        release_tmp="$BASE/.git/wol-release-tags-$$-$release_index"
+        if ! git -C "$BASE" ls-remote --tags "$release_url" "$release_pattern" > "$release_tmp"; then
+            rm -f "$release_tmp"
+            remote_check_failed "$release_url" "$release_pattern"
         fi
-        if [ -n "$inspect_oid" ]; then
-            inspect_present=$((inspect_present + 1))
-            if [ -z "$inspect_first_oid" ]; then
-                inspect_first_oid="$inspect_oid"
-            elif [ "$inspect_first_oid" != "$inspect_oid" ]; then
-                inspect_divergent="yes"
-            fi
+        if [ -z "$release_reference" ]; then
+            release_reference="$release_tmp"
+        elif ! cmp -s "$release_reference" "$release_tmp"; then
+            rm -f "$release_tmp" "$release_reference"
+            printf 'HIBA: a release tagek nem azonosak minden push repositoryban.\n' >&2
+            printf 'Ellenőrzés: git ls-remote --tags <repository> "%s"\n' "$release_pattern" >&2
+            exit 1
         else
-            inspect_missing_urls="${inspect_missing_urls}${inspect_url}
-"
+            rm -f "$release_tmp"
         fi
     done <<EOF
-$inspect_urls
+$release_urls
 EOF
 
-    if [ "$inspect_present" -eq 0 ]; then
-        REMOTE_TAG_STATE="none"
-        return
-    fi
-    if [ "$inspect_present" -eq "$inspect_total" ] && [ "$inspect_divergent" = "no" ]; then
-        REMOTE_TAG_STATE="all"
-        return
-    fi
+    REMOTE_RELEASE_TAGS="$release_reference"
+}
 
-    printf 'HIBA: a %s release tag publikálási állapota nem konzisztens.\n' "$inspect_tag" >&2
-    if [ "$inspect_divergent" = "yes" ]; then
-        printf 'Ellenőrzés minden távoli repositoryban:\n' >&2
-        while IFS= read -r inspect_url; do
-            [ -n "$inspect_url" ] || continue
-            printf '  git ls-remote --tags "%s" "refs/tags/%s"\n' "$inspect_url" "$inspect_tag" >&2
-        done <<EOF
-$inspect_urls
-EOF
-    else
-        printf 'A tag csak a push repositoryk egy részében található meg.\n' >&2
-        printf 'Javítás a hiányzó repositorykhoz:\n' >&2
-        printf '%s' "$inspect_missing_urls" | while IFS= read -r inspect_url; do
-            [ -n "$inspect_url" ] || continue
-            printf '  git push "%s" "%s"\n' "$inspect_url" "$inspect_tag" >&2
-        done
-    fi
-    printf 'Ezután indítsd újra a buildet.\n' >&2
-    exit 1
+remote_release_tag_oid()
+{
+    lookup_tag="$1"
+    awk -v ref="refs/tags/$lookup_tag" '$2 == ref { print $1; exit }' "$REMOTE_RELEASE_TAGS"
 }
 
 next_rc_number()
@@ -256,8 +223,8 @@ next_rc_number()
     rc_number=1
     while :; do
         rc_tag="v$VERSION-rc$rc_number"
-        inspect_remote_tag "$rc_tag"
-        if [ "$REMOTE_TAG_STATE" = "all" ]; then
+        rc_oid=$(remote_release_tag_oid "$rc_tag")
+        if [ -n "$rc_oid" ]; then
             rc_number=$((rc_number + 1))
         else
             RC_NUMBER="$rc_number"
@@ -331,8 +298,10 @@ prepare_package_identity()
     RELEASE=$(date '+%Y%m%d')
 
     ensure_git_repository
-    inspect_remote_tag "v$VERSION"
-    if [ "$REMOTE_TAG_STATE" = "all" ]; then
+    load_remote_release_tags
+    final_oid=$(remote_release_tag_oid "v$VERSION")
+    if [ -n "$final_oid" ]; then
+        rm -f "$REMOTE_RELEASE_TAGS"
         echo "HIBA: a v$VERSION végleges Git tag már minden távoli repositoryban létezik; ehhez a verzióhoz nem készülhet új kiadás." >&2
         exit 1
     fi
@@ -353,6 +322,7 @@ prepare_package_identity()
             LOCAL_TAG_REPLACE="yes"
         fi
     fi
+    rm -f "$REMOTE_RELEASE_TAGS"
     return 0
 }
 
@@ -425,11 +395,27 @@ cleanup()
 }
 trap cleanup EXIT HUP INT TERM
 
-printf '\nTesztkészlet futtatása...\n'
-WOL_SKIP_PACKAGE_TEST=1 sh "$BASE/tests/run-tests.sh"
+git_dir=$(git -C "$BASE" rev-parse --git-dir)
+case "$git_dir" in
+    /*) ;;
+    *) git_dir="$BASE/$git_dir" ;;
+esac
+last_full_test_file="$git_dir/wol-last-full-test"
+current_head=$(git -C "$BASE" rev-parse HEAD)
+last_full_test=""
+if [ -r "$last_full_test_file" ]; then
+    IFS= read -r last_full_test < "$last_full_test_file" || last_full_test=""
+fi
 
-# The regression suite must restore every tracked fixture it changes.
-ensure_clean_tracked_worktree
+if [ "$last_full_test" = "$current_head" ]; then
+    printf '\nTeljes teszt kihagyva: ezt a commitot már sikeresen teszteltük (%s).\n' "$current_head"
+else
+    printf '\nTesztkészlet futtatása...\n'
+    WOL_SKIP_PACKAGE_TEST=1 sh "$BASE/tests/run-tests.sh"
+
+    # The regression suite must restore every tracked fixture it changes.
+    ensure_clean_tracked_worktree
+fi
 
 printf '%s\n' "$RELEASE" > "$BASE/RELEASE"
 
