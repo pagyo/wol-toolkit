@@ -1,5 +1,10 @@
 # WOL Toolkit – TODO
 
+## Tartalomjegyzék
+
+- [Következő kiadás előtt](#következő-kiadás-előtt)
+- [GitHub publikálás](#github-publikálás)
+
 Ez a fájl kizárólag a még nyitott fejlesztési feladatokat tartalmazza.
 Az elkészült megoldások tartós dokumentációja a `DESIGN.md`, a
 `RELEASE.md` vagy a gyökérben található `README.md` fájlba kerül.
