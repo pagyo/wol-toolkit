@@ -446,11 +446,12 @@ cp "$BASE/uninstall.sh" "$STAGE_DIR/uninstall.sh"
 printf '%s\n' "$PACKAGE_VERSION" > "$STAGE_DIR/VERSION"
 cp "$BASE/RELEASE" "$STAGE_DIR/RELEASE"
 cp "$BASE/README.md" "$STAGE_DIR/README.md"
+cp "$BASE/LICENSE" "$STAGE_DIR/LICENSE"
 
 chmod 755 "$STAGE_DIR/bin/wol.sh" "$STAGE_DIR/lib/wol.awk" \
     "$STAGE_DIR/lib/network.awk" "$STAGE_DIR/install.sh" "$STAGE_DIR/uninstall.sh"
 chmod 644 "$STAGE_DIR/lib/install-common.sh" "$STAGE_DIR/bash_completion/wol" \
-    "$STAGE_DIR/VERSION" "$STAGE_DIR/RELEASE" "$STAGE_DIR/README.md"
+    "$STAGE_DIR/VERSION" "$STAGE_DIR/RELEASE" "$STAGE_DIR/README.md" "$STAGE_DIR/LICENSE"
 
 mkdir -p "$DIST_DIR"
 rm -f "$ARCHIVE"
