@@ -197,12 +197,15 @@ A csomagkészítő:
 15. a sikeres build release tagjét automatikusan publikálja az összes beállított push repositoryba;
 16. eltávolítja az ideiglenes staging könyvtárat.
 
-A builder nem pushol. A build megkezdésének feltétele, hogy a kiinduló helyi commit már minden beállított push repository `main` ágán pontosan ugyanaz legyen. Ezt a builder `git ls-remote` lekérdezésekkel ellenőrzi; eltérés esetén megmutatja az érintett repositoryt és leáll, a szinkronizálást a fejlesztő végzi kézzel. A futás végén egyértelműen jelzi, hogy a RELEASE
-módosult-e és készült-e hozzá commit, valamint kiírja a létrehozott Git taget.
-A helyi commit és tag ellenőrizhető marad, és csak ezután kerül kézi push-sal
-a távoli repositorykba. A push szándékosan kézi biztonsági lépés: ha a
-kiadás ellenőrzésekor hiba derül ki, a release még nem került fel a távoli
-repositorykba.
+A builder a `main` ágat nem pusholja. A build megkezdésének feltétele,
+hogy a kiinduló helyi commit már minden beállított push repository `main`
+ágán pontosan ugyanaz legyen. Ezt a builder read-only lekérdezésekkel
+ellenőrzi; eltérés esetén megmutatja az érintett repositoryt és leáll, a
+`main` szinkronizálását a fejlesztő végzi kézzel.
+
+Sikeres tesztek és csomagkészítés után a builder létrehozza a release taget,
+majd ezt a taget automatikusan publikálja minden beállított push repositoryba.
+Ettől az RC vagy final kiadás publikáltnak számít.
 
 A disztribúció futtatási, telepítési és felhasználói fájlokat tartalmaz.
 A fejlesztői könyvtárak, például `.git`, `.idea`, `tests`, `docs` és
