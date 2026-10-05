@@ -14,6 +14,7 @@
 - [10. Kompatibilitási határok](#10-kompatibilitási-határok)
 - [11. Dokumentációs szabály](#11-dokumentációs-szabály)
 - [12. Release tranzakció](#12-release-tranzakció)
+- [13. GitHub publikációs tranzakció](#13-github-publikációs-tranzakció)
 
 Ez a dokumentum a WOL Toolkit jelenlegi architektúráját és a tartós
 tervezési döntéseket rögzíti. A felhasználói dokumentáció a repository
@@ -357,3 +358,30 @@ jelölt objektumot is. Ha egy tag push csak részben sikerül, a következő bui
 felismeri az inkonzisztens állapotot, leáll, és konkrét javító Git-parancsot
 ad a hiányzó repositoryhoz. Elérhetetlen remote esetén szintén biztonságosan
 leáll, és nem következtet a távoli állapotra.
+
+
+## 13. GitHub publikációs tranzakció
+
+A disztribúciós csomag elkészítése és a GitHubon való közzététele két külön
+tranzakció. A `scripts/build-package.sh` felelőssége a tesztelt csomag
+elkészítése, a VERSION/RELEASE release-identitás rögzítése, a release tag
+létrehozása és a tag automatikus publikálása az `origin` összes beállított
+push repositoryjába.
+
+A GitHub Release létrehozása és a kész `.tar.gz` archívum release assetként
+való feltöltése külön `scripts/publish-package.sh` feladata lesz. A
+publikáló script kizárólag már elkészült kiadást publikálhat: nem módosíthatja
+a VERSION vagy RELEASE metaadatot, nem készíthet release commitot vagy új
+release taget, és meglévő taget nem mozgathat vagy írhat felül.
+
+A publikáció újrafuttatható művelet. Ha a GitHub Release létrehozása vagy az
+asset feltöltése félbeszakad, ugyanannak a már kiadott tagnek és csomagnak a
+publikációját kell folytatni vagy helyreállítani. Emiatt publikációs hiba után
+nem futtatjuk újra a `build-package.sh` scriptet: egy új package build RC
+esetén új RC-sorszámot jelenthet, final után pedig a végleges tag miatt eleve
+tiltott.
+
+Az RC csomag GitHubon pre-release, a final csomag normál release. A build és
+publikáció által közösen használt, mellékhatásmentes release-segédfüggvények
+külön közös shell modulba emelhetők, de a két tranzakció felelőssége ettől
+függetlenül külön marad.
