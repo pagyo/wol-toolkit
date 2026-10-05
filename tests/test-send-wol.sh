@@ -39,7 +39,7 @@ pass()
 fail()
 {
     FAIL=$((FAIL + 1))
-    printf 'FAIL: %s\n' "$1" >&2
+    printf '%sFAIL: %s%s\n' "${WOL_TEST_RED:-}" "$1" "${WOL_TEST_RESET:-}" >&2
 }
 
 ##
