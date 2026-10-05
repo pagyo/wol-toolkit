@@ -60,7 +60,7 @@ docs/                    fejlesztői dokumentáció
 
 ## 4. IDEA Run Configurationök
 
-A repository jelenleg két közös konfigurációt tartalmaz.
+A repository jelenleg három közös konfigurációt tartalmaz.
 
 **Run all tests** a teljes tesztkészletet futtatja:
 
@@ -75,9 +75,17 @@ scripts/build-package.sh
 ~~~
 
 A builder interaktívan RC vagy végleges kiadást készít. A release build
-szabályait a **docs/RELEASE.md** dokumentálja. A GitHub publikáló script
-elkészülte után annak IDEA Run Configurationjét is megosztott
-projektkonfigurációként tartjuk fenn.
+szabályait a **docs/RELEASE.md** dokumentálja.
+
+**Publish release package** a már elkészült és validált kiadási csomag
+GitHub Release-ként történő publikálását indítja:
+
+~~~sh
+scripts/publish-package.sh
+~~~
+
+A build és a publikálás két külön tranzakció; a publisher nem indít új
+package buildet.
 
 ## 5. Git és repositoryk
 
