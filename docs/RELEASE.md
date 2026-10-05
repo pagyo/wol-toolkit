@@ -15,6 +15,7 @@
 - [11. Példa teljes életciklusra](#11-példa-teljes-életciklusra)
 - [12. Kiadás és publikálás határa](#12-kiadás-és-publikálás-határa)
 - [13. GitHub Release publikálása](#13-github-release-publikálása)
+- [14. GitHub Release megtartási szabály](#14-github-release-megtartasi-szabaly)
 
 Ez a dokumentum a `scripts/build-package.sh` feladatát és a WOL Toolkit
 kiadási csomagjainál használt verziózási szabályokat rögzíti.
@@ -40,7 +41,7 @@ A csomagkészítő automatikusan kezeli:
 A `main` ág pusholása továbbra is kézi lépés. A release tag publikálása viszont
 a builder része: a sikeres build végén automatikusan pusholja a taget az összes
 beállított push repositoryba. A GitHub Release és a csomag release assetként való feltöltése külön
-publikációs tranzakció; ezt a tervezett `scripts/publish-package.sh` végzi,
+publikációs tranzakció; ezt a `scripts/publish-package.sh` végzi,
 nem a package builder.
 
 ## 2. Programverzió: MAJOR.MINOR.PATCH
@@ -411,11 +412,12 @@ A builder a helyi release tag létrehozása után, de még annak távoli publik�
 
 Ez a sorrend azért fontos, mert a távoli tag-publikálás már visszafordíthatatlan kiadási lépés. Ha a manifest elkészítése vagy validálása hibázik, még egyetlen távoli release tag sem kerül kiadásra. Ha viszont a tag push csak részben sikerül, a már elkészült manifest megmarad, és ugyanannak a tagnek a publikálása javítható anélkül, hogy új buildet kellene indítani. A manifest ezért tartós build-metaadat és átadási pont, nem önmagában a sikeres távoli tag-publikáció bizonyítéka. A későbbi publishernek külön ellenőriznie kell, hogy a manifest TAG/COMMIT párja minden beállított push repositoryban pontosan megegyezik.
 
-A későbbi `publish-package.sh` ebből a már elkészült állapotból dolgozik.
-Feladata a csomag és a hozzá tartozó tag konzisztenciájának ellenőrzése, a
-GitHub Release létrehozása, valamint pontosan a már elkészült `.tar.gz`
-archívum feltöltése release assetként. RC esetén pre-release, final esetén
-normál release készül.
+`scripts/publish-package.sh` ebből a már elkészült állapotból dolgozik.
+Feladata a manifest, az archívum SHA-256 értéke és a release tag/commit
+konzisztenciájának ellenőrzése, a GitHub Release létrehozása, valamint a
+már elkészült `.tar.gz` archívum és a hozzá tartozó `.release` manifest
+feltöltése release assetként. RC esetén pre-release, final esetén normál
+release készül.
 
 A publikáló script nem változtathat VERSION vagy RELEASE értéket, nem
 commitolhat, nem hozhat létre új release taget, nem mozgathat taget és nem
@@ -429,14 +431,26 @@ következő RC-t. A következő RC csak akkor indokolt, ha maga a kiadás tartal
 változik.
 
 
-## 14. GitHub Release megtartasi szabaly
+## 14. GitHub Release megtartási szabály
 
-A Git tagek a kiadastortenet reszei, ezert a publisher nem torli oket. A GitHub Release-ek kozul ugyanazon MAJOR.MINOR agban csak az aktualis, letoltesre szant kiadast tartjuk meg.
+A Git tagek a kiadástörténet részei, ezért a publisher soha nem törli őket.
+A GitHub Release-ek ezzel szemben a mindenkori letöltési és tesztelési
+felületet adják, ezért a már felülírt Release-eket a publisher automatikusan
+eltávolítja.
 
-- Uj RC eseten ugyanazon alapverzio korabbi RC Release-ei torlodnek.
-- Final eseten ugyanazon verzio RC Release-ei torlodnek.
-- Uj patch final eseten ugyanazon MAJOR.MINOR ag korabbi final Release-ei torlodnek.
-- Uj MINOR vagy MAJOR ag nem torli az elozo ag utolso stabil Release-et.
-- Git tag soha nem torlodik.
+A szabályok:
 
-A takaritas csak az uj Release es assetjeinek sikeres feltoltese es ellenorzese utan fut. Igy sikertelen vagy felbeszakadt publikalas nem tavolitja el az elozo hasznalhato Release-et.
+- új RC esetén csak ugyanazon `MAJOR.MINOR.PATCH` verzió kisebb sorszámú
+  RC Release-ei törlődnek; újabb RC, final vagy más patch érintetlen marad;
+- final esetén ugyanazon `MAJOR.MINOR` ág korábbi patch-final Release-ei,
+  valamint a jelenlegi vagy korábbi patch-ek RC Release-ei törlődnek;
+- újabb patch Release-eit a publisher nem törli akkor sem, ha egy régebbi
+  manifestet publikálunk újra;
+- új MINOR vagy MAJOR ág nem törli az előző ág utolsó stabil Release-ét;
+- Git tag soha nem törlődik.
+
+A takarítás csak az új Release létrehozása, mindkét asset (`.tar.gz` és
+`.release`) sikeres feltöltése és digest-ellenőrzése után fut. Így sikertelen
+vagy félbeszakadt publikálás nem távolítja el az előző használható Release-et.
+A publikálás újrafuttatható: a már helyes Release-et és asseteket felismeri,
+majd a hiányzó lépésekkel folytatja.
