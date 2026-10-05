@@ -170,15 +170,16 @@ magasabb szintű folyamata és a backend-specifikus küldés külön felelőssé
 A backend prioritása:
 
 ```text
-wakeonlan -> etherwake -> wakelan
+wakeonlan -> etherwake -> ether-wake -> wakelan
 ```
 
 A `wakeonlan` UDP broadcastot használ; a program a felismert helyi
 broadcast címre ismételten küld, és szükség esetén
 `255.255.255.255:9` limited-broadcast fallbacket is használ.
 
-Az `etherwake` esetén a felismert hálózati interfész explicit átadható.
-A `wakelan` régi DSM rendszerekhez megőrzött fallback.
+Az `etherwake` és `ether-wake` esetén a felismert hálózati interfész explicit
+átadható. Az `ether-wake` támogatása a régi Synology DSM 5.2 BusyBox
+appletjét is lefedi. A `wakelan` további fallback.
 
 A backendek viselkedését fake parancsokkal izolált integrációs tesztek védik,
 így a tesztek nem küldenek valódi magic packetet.
@@ -222,14 +223,15 @@ azonosított kiadás eltávolítható és az új csomag telepíthető. Sérült 
 hiányzó metaadat, hiányos alkalmazásstruktúra vagy eltérő symlink ismeretlen
 telepítésnek számít, ezért automatikusan nem törölhető.
 
-### Legacy v1.0–v1.3 felismerés
+### Legacy v1.0–v1.3 béta telepítések felismerése
 
-A történeti v1.0–v1.3 telepítések közvetlenül a
+A történeti v1.0–v1.3 változatok belső fejlesztési/béta verziók voltak, nem
+nyilvános kiadások. Korábbi helyi telepítéseik közvetlenül a
 `/usr/local/bin/wol` fájlt és opcionálisan az
 `/etc/bash_completion.d/wol` fájlt telepítették. Saját
 `/usr/local/share/wol-toolkit` könyvtáruk nem volt.
 
-A legacy főprogramot az eredeti tagelt `bin/wol` fájl pontos SHA-256
+A legacy főprogramot a történeti tagben rögzített `bin/wol` fájl pontos SHA-256
 ellenőrzőösszegével azonosítjuk:
 
 | Verzió | SHA-256 |
@@ -313,6 +315,9 @@ elkészül, kivesszük a TODO-ból; ha a megoldás tartósan fontos, az eredmén
 DESIGN, RELEASE vagy README dokumentálja.
 
 ## 12. Release tranzakció
+
+Az 1.4.0 az első nyilvános kiadásnak szánt verzió; a korábbi 1.0–1.3
+változatok belső béta előzmények.
 
 A `scripts/build-package.sh` csak nem commitolt tracked változások nélküli
 repositoryból indulhat. A build előtt read-only lekérdezéssel ellenőrzi, hogy
