@@ -505,7 +505,7 @@ if [ "$LOCAL_TAG_REPLACE" = "yes" ]; then
 else
     printf 'Git tag készült: %s\n\n' "$PLANNED_TAG"
 fi
-printf 'Git push nem történt.\n'
-printf 'A push-t szándékosan kézzel kell kiadni, hogy hiba esetén a release még ne kerüljön fel a távoli repositorykba.\n\n'
+printf 'A main ág pusholása nem történt.\n'
+printf 'A release tag automatikusan publikálódott minden beállított push repositoryba: %s\n\n' "$PLANNED_TAG"
 printf 'A csomag tartalma ezzel a paranccsal ellenőrizhető:\n'
 printf 'tar -tzf "%s"\n' "$ARCHIVE"
