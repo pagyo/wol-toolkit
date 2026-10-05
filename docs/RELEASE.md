@@ -427,3 +427,16 @@ folytatnia kell a hiányzó lépésekkel.
 Ez különösen RC-nél fontos: egy GitHub-publikációs hiba miatt nem készítünk
 következő RC-t. A következő RC csak akkor indokolt, ha maga a kiadás tartalma
 változik.
+
+
+## 14. GitHub Release megtartasi szabaly
+
+A Git tagek a kiadastortenet reszei, ezert a publisher nem torli oket. A GitHub Release-ek kozul ugyanazon MAJOR.MINOR agban csak az aktualis, letoltesre szant kiadast tartjuk meg.
+
+- Uj RC eseten ugyanazon alapverzio korabbi RC Release-ei torlodnek.
+- Final eseten ugyanazon verzio RC Release-ei torlodnek.
+- Uj patch final eseten ugyanazon MAJOR.MINOR ag korabbi final Release-ei torlodnek.
+- Uj MINOR vagy MAJOR ag nem torli az elozo ag utolso stabil Release-et.
+- Git tag soha nem torlodik.
+
+A takaritas csak az uj Release es assetjeinek sikeres feltoltese es ellenorzese utan fut. Igy sikertelen vagy felbeszakadt publikalas nem tavolitja el az elozo hasznalhato Release-et.
