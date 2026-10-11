@@ -23,7 +23,14 @@ die()
 
 type awk >/dev/null 2>&1 || die "awk szukseges."
 type git >/dev/null 2>&1 || die "git szukseges."
-type gh >/dev/null 2>&1 || die "GitHub CLI (gh) szukseges."
+# GitHub CLI: native Linux or Flatpak host
+if command -v gh >/dev/null 2>&1; then
+    github_cli() { gh "$@"; }
+elif [ -f /.flatpak-info ] && command -v flatpak-spawn >/dev/null 2>&1; then
+    github_cli() { flatpak-spawn --host gh "$@"; }
+else
+    die "GitHub CLI (gh) nem erheto el."
+fi
 [ -f "$MANIFEST_PARSER" ] || die "a release manifest parser nem talalhato."
 
 file_sha256()
@@ -171,19 +178,19 @@ done <<EOF
 $PUSH_URLS
 EOF
 
-gh auth status >/dev/null 2>&1 ||
+github_cli auth status >/dev/null 2>&1 ||
     die "a GitHub CLI nincs hitelesitve; futtasd: gh auth login"
 
-if gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
+if github_cli release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
     printf 'GitHub Release mar letezik: %s\n' "$TAG"
     printf 'https://github.com/%s/releases/tag/%s\n' "$GH_REPO" "$TAG"
 else
     title="WOL Toolkit $VERSION"
     if [ "$TYPE" = "rc" ]; then
-        gh release create "$TAG" --repo "$GH_REPO" --verify-tag --prerelease \
+        github_cli release create "$TAG" --repo "$GH_REPO" --verify-tag --prerelease \
             --title "$title" --notes "WOL Toolkit $VERSION r$RELEASE"
     else
-        gh release create "$TAG" --repo "$GH_REPO" --verify-tag \
+        github_cli release create "$TAG" --repo "$GH_REPO" --verify-tag \
             --title "$title" --notes "WOL Toolkit $VERSION r$RELEASE"
     fi
 fi
@@ -191,7 +198,7 @@ fi
 asset_digest()
 {
     asset_name=$1
-    gh api "repos/$GH_REPO/releases/tags/$TAG" \
+    github_cli api "repos/$GH_REPO/releases/tags/$TAG" \
         --jq ".assets[] | select(.name == \"$asset_name\") | .digest"
 }
 
@@ -207,7 +214,7 @@ ensure_asset()
             die "a GitHub asset digestje nem egyezik: $asset_name"
         printf 'Release asset mar letezik es ellenorzott: %s\n' "$asset_name"
     else
-        gh release upload "$TAG" "$asset_path" --repo "$GH_REPO"
+        github_cli release upload "$TAG" "$asset_path" --repo "$GH_REPO"
         uploaded_digest=$(asset_digest "$asset_name")
         [ "$uploaded_digest" = "$expected_digest" ] ||
             die "a feltoltott GitHub asset digestje nem egyezik: $asset_name"
@@ -221,14 +228,14 @@ ensure_asset "$MANIFEST" "$MANIFEST_NAME" "$MANIFEST_SHA256"
 # Never delete the old release until both new assets have been verified.
 cleanup_superseded_releases()
 {
-    release_list=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name') ||
+    release_list=$(github_cli api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name') ||
         die "nem sikerult lekerdezni a GitHub Release-eket; regi kiadas nem torlodott."
 
     while IFS= read -r old_tag; do
         [ -n "$old_tag" ] || continue
         [ "$old_tag" != "$TAG" ] || continue
         printf 'Korabbi GitHub Release torlese: %s\n' "$old_tag"
-        gh release delete "$old_tag" --repo "$GH_REPO" --yes ||
+        github_cli release delete "$old_tag" --repo "$GH_REPO" --yes ||
             die "a korabbi GitHub Release torlese sikertelen: $old_tag"
     done <<EOF
 $release_list
