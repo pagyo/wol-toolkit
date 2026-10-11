@@ -277,7 +277,7 @@ case "$RC1_OUTPUT" in
         ;;
 esac
 case "$RC1_OUTPUT" in
-    *"A main ág pusholása nem történt."*"A release tag automatikusan publikálódott"*)
+    *"A main ág szinkronizálva lett a release-committal."*"A release tag automatikusan publikálódott"*)
         pass "RC output reports automatic tag publication"
         ;;
     *)
@@ -316,27 +316,50 @@ RC1_TAG="v$TEST_VERSION-rc1"
 git -C "$TEST_REPO" push -q "$REMOTE_ONE" main
 git -C "$TEST_REPO" push -q "$REMOTE_TWO" main
 
-# RC1 was published automatically, so the next successful RC build must use rc2.
+# An unchanged release payload must not consume another RC number.
 RC2_PACKAGE="wol-toolkit-$TEST_VERSION-rc2-r$TODAY"
 RC2_ARCHIVE="$TEST_REPO/dist/$RC2_PACKAGE.tar.gz"
 BEFORE_RC2=$(git -C "$TEST_REPO" rev-parse HEAD)
-RC2_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc)
-[ -f "$RC2_ARCHIVE" ] && pass "published RC increments rc1 to rc2" || fail "published RC increments rc1 to rc2"
-RC2_ARCHIVE_VERSION=$(tar -xOf "$RC2_ARCHIVE" "$RC2_PACKAGE/VERSION")
-[ "$RC2_ARCHIVE_VERSION" = "$TEST_VERSION-rc2" ] &&
-    pass "RC package embeds rc2 in VERSION" ||
-    fail "RC package embeds rc2 in VERSION"
-AFTER_RC2=$(git -C "$TEST_REPO" rev-parse HEAD)
-[ "$AFTER_RC2" = "$BEFORE_RC2" ] && pass "unchanged RELEASE does not create empty commit" || fail "unchanged RELEASE does not create empty commit"
-case "$RC2_OUTPUT" in
-    *"A RELEASE nem változott, ezért új RELEASE commit nem készült."*) pass "same-day RC output reports no RELEASE commit" ;;
-    *) fail "same-day RC output reports no RELEASE commit" ;;
-esac
-RC2_TAG="v$TEST_VERSION-rc2"
-[ "$(git -C "$TEST_REPO" rev-parse "$RC2_TAG^{}" 2>/dev/null)" = "$AFTER_RC2" ] && pass "RC build creates local rc2 tag" || fail "RC build creates local rc2 tag"
+if RC2_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc 2>&1); then
+    pass "unchanged payload exits successfully"
+else
+    fail "unchanged payload exits successfully"
+fi
+[ ! -e "$RC2_ARCHIVE" ] && pass "unchanged payload creates no rc2 archive" || fail "unchanged payload creates no rc2 archive"
+[ "$(git -C "$TEST_REPO" rev-parse HEAD)" = "$BEFORE_RC2" ] &&
+    pass "unchanged payload creates no commit" || fail "unchanged payload creates no commit"
+if git -C "$TEST_REPO" rev-parse -q --verify "refs/tags/v$TEST_VERSION-rc2" >/dev/null 2>&1; then
+    fail "unchanged payload creates no tag"
+else
+    pass "unchanged payload creates no tag"
+fi
 
-# RC2 did not create a RELEASE commit on the same day, so main is still
-# synchronized. The following synthetic tag models an interrupted publication.
+# A new committed release file must be included automatically.
+printf 'new module\n' > "$TEST_REPO/lib/config.awk"
+git -C "$TEST_REPO" add lib/config.awk
+git -C "$TEST_REPO" commit -q -m "test: add packaged module"
+git -C "$TEST_REPO" push -q "$REMOTE_ONE" main
+git -C "$TEST_REPO" push -q "$REMOTE_TWO" main
+if RC2_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --rc 2>&1); then
+    pass "new packaged file permits rc2"
+else
+    fail "new packaged file permits rc2"
+    printf '%s\n' "$RC2_OUTPUT" >&2
+fi
+[ -f "$RC2_ARCHIVE" ] && pass "changed payload creates rc2 archive" || fail "changed payload creates rc2 archive"
+if tar -tzf "$RC2_ARCHIVE" | grep -q "$RC2_PACKAGE/lib/config.awk"; then
+    pass "new packaged file included in archive"
+else
+    fail "new packaged file included in archive"
+fi
+RC2_TAG="v$TEST_VERSION-rc2"
+if [ "$(git -C "$TEST_REPO" rev-parse "$RC2_TAG^{}")" = "$(git -C "$TEST_REPO" rev-parse HEAD)" ]; then
+    pass "rc2 has its own release commit"
+else
+    fail "rc2 has its own release commit"
+fi
+
+# A partially published tag must block the next build.
 PARTIAL_TAG="v$TEST_VERSION-rc3"
 git -C "$TEST_REPO" tag "$PARTIAL_TAG"
 git -C "$TEST_REPO" push -q "$REMOTE_ONE" "$PARTIAL_TAG"
