@@ -22,11 +22,11 @@ Sikeres tesztek és archívum-előállítás után a builder frissíti a `RELEAS
 
 ## GitHub Releases
 
-A `publish-package.sh` külön művelet. Ellenőrzi a manifestet, SHA-256-ot, a helyi és távoli tag-eket, majd a GitHub Release assetjeit. A régi GitHub Release-ek automatikus törlését megszüntettük. **A build jelenleg nem kérdezi le közvetlenül a GitHub Releases publikációs állapotát**: ez a publisher feladata.
+A `publish-package.sh` külön művelet. Ellenőrzi a manifestet, SHA-256-ot, a helyi és távoli tag-eket, majd a GitHub Release assetjeit. Sikeres feltöltés és mindkét asset SHA-256 ellenőrzése után a publisher törli az összes többi GitHub Release-bejegyzést, hogy csak az aktuális kiadás maradjon. A régi Git-tagek és commitok megmaradnak. Sikertelen feltöltéskor nincs törlés. **A build jelenleg nem kérdezi le közvetlenül a GitHub Releases publikációs állapotát**: ez a publisher feladata.
 
 ## Tesztek
 
-A `tests/test-package.sh` izolált Git repositorykkal teszteli a HEAD-egyezést, az új RC nélküli kilépést, az új commitolt `lib/` fájl becsomagolását, a release-commitot és a részleges tag push hibáját. A `tests/test-publish-package.sh` ál-`gh` paranccsal ellenőrzi a publikálást, asseteket és a korábbi Release-ek megőrzését.
+A `tests/test-package.sh` izolált Git repositorykkal teszteli a HEAD-egyezést, az új RC nélküli kilépést, az új commitolt `lib/` fájl becsomagolását, a release-commitot és a részleges tag push hibáját. A `tests/test-publish-package.sh` ál-`gh` paranccsal ellenőrzi a publikálást, asseteket és a sikeres publikáció utáni korábbi Release-ek törlését és a hibás publikáció esetén a régi kiadás megőrzését.
 
 Futtatás:
 
