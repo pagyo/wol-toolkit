@@ -217,11 +217,43 @@ function repeat_dash(count,    result, j) {
     return result
 }
 
+# Compare IPv4 addresses numerically, octet by octet.
+# Equal addresses retain their original input order.
+function ip_greater(left, right,    a, b, j) {
+    split(left, a, ".")
+    split(right, b, ".")
+    for (j = 1; j <= 4; j++) {
+        if ((a[j] + 0) > (b[j] + 0)) return 1
+        if ((a[j] + 0) < (b[j] + 0)) return 0
+    }
+    return 0
+}
+
+# Stable insertion sort, portable across POSIX AWK implementations.
+function sort_hosts_by_ip(    i, j, h, ip, mac) {
+    for (i = 2; i <= host_count; i++) {
+        h = hosts[i]
+        ip = ips[i]
+        mac = macs[i]
+        j = i - 1
+        while (j >= 1 && ip_greater(ips[j], ip)) {
+            hosts[j + 1] = hosts[j]
+            ips[j + 1] = ips[j]
+            macs[j + 1] = macs[j]
+            j--
+        }
+        hosts[j + 1] = h
+        ips[j + 1] = ip
+        macs[j + 1] = mac
+    }
+}
+
 # Render the table after determining column widths from all rows.
 END {
     if (mode != "list") exit
     printf "%-*s  %-*s  %s\n", host_width, "GEP", ip_width, "IP", "ETHERNET MAC"
     printf "%s  %s  %s\n", repeat_dash(host_width), repeat_dash(ip_width), repeat_dash(mac_width)
+    sort_hosts_by_ip()
     for (i = 1; i <= host_count; i++)
         printf "%-*s  %-*s  %s\n", host_width, hosts[i], ip_width, ips[i], macs[i]
 }
