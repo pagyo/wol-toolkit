@@ -241,7 +241,7 @@ grep -q "release upload $FINAL_TAG $FINAL_ARCHIVE" "$GH_LOG" &&
     pass "final archive is uploaded" || fail "final archive is uploaded"
 
 
-# Publishing must never delete earlier releases or their assets.
+# Only the selected release may remain after successful publication.
 : > "$GH_RELEASES"
 printf '%s\n' "v9.8.7-rc1" "v9.8.7-rc2" > "$GH_RELEASES"
 FAKE_RELEASE_EXISTS=1
@@ -250,11 +250,32 @@ if run_publisher >/dev/null 2>&1; then
 else
     fail "publishing with older releases succeeds"
 fi
-if grep -q "release delete" "$GH_LOG"; then
-    fail "publishing preserves older releases"
+grep -q "release delete v9.8.7-rc2" "$GH_LOG" &&
+    pass "older release is deleted" || fail "older release is deleted"
+if grep -q "release delete v9.8.7-rc1" "$GH_LOG"; then
+    fail "selected release is preserved"
 else
-    pass "publishing preserves older releases"
+    pass "selected release is preserved"
 fi
+
+# Failure to upload the new archive must preserve the previous release.
+: > "$GH_RELEASES"
+printf '%s\n' "v9.8.7-rc2" > "$GH_RELEASES"
+: > "$GH_ASSETS"
+FAKE_RELEASE_EXISTS=0
+cp "$MANIFEST" "$MANIFEST.good"
+sed 's/^SHA256=.*/SHA256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/' "$MANIFEST.good" > "$MANIFEST"
+if run_publisher >/dev/null 2>&1; then
+    fail "invalid archive prevents publication"
+else
+    pass "invalid archive prevents publication"
+fi
+if grep -q "release delete" "$GH_LOG"; then
+    fail "failed publication preserves old release"
+else
+    pass "failed publication preserves old release"
+fi
+mv "$MANIFEST.good" "$MANIFEST"
 
 unset FAKE_RELEASE_EXISTS
 
