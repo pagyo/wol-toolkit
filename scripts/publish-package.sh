@@ -280,7 +280,8 @@ cleanup_superseded_releases()
     done
 }
 
-cleanup_superseded_releases
+# Preserve historical releases and assets for auditability and reproducibility.
+# No automatic deletion of older RCs or final releases.
 
 printf '\nGitHub publikacio kesz.\n'
 printf 'Release : %s\n' "$TAG"
