@@ -181,20 +181,66 @@ EOF
 github_cli auth status >/dev/null 2>&1 ||
     die "a GitHub CLI nincs hitelesitve; futtasd: gh auth login"
 
+# Existing releases are immutable: verify everything, then exit without writes.
+# A partial or different release is an error, not an invitation to repair it.
 if github_cli release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
-    printf 'GitHub Release mar letezik: %s\n' "$TAG"
-    printf 'https://github.com/%s/releases/tag/%s\n' "$GH_REPO" "$TAG"
-else
-    title="WOL Toolkit $VERSION"
+    release_api="repos/$GH_REPO/releases/tags/$TAG"
+    expected_title="WOL Toolkit $VERSION"
+    expected_body="WOL Toolkit $VERSION r$RELEASE"
+    expected_prerelease=false
     if [ "$TYPE" = "rc" ]; then
-        github_cli release create "$TAG" --repo "$GH_REPO" --verify-tag --prerelease \
-            --title "$title" --notes "WOL Toolkit $VERSION r$RELEASE"
-    else
-        github_cli release create "$TAG" --repo "$GH_REPO" --verify-tag \
-            --title "$title" --notes "WOL Toolkit $VERSION r$RELEASE"
+        expected_prerelease=true
     fi
+
+    published_title=$(github_cli api "$release_api" --jq '.name') ||
+        die "a publikalt Release adatai nem olvashatok."
+    published_body=$(github_cli api "$release_api" --jq '.body') ||
+        die "a publikalt Release leirasa nem olvashato."
+    published_prerelease=$(github_cli api "$release_api" --jq '.prerelease') ||
+        die "a publikalt Release tipusa nem olvashato."
+    published_draft=$(github_cli api "$release_api" --jq '.draft') ||
+        die "a publikalt Release allapota nem olvashato."
+    published_asset_count=$(github_cli api "$release_api" --jq '.assets | length') ||
+        die "a publikalt Release fajllistaja nem olvashato."
+
+    [ "$published_title" = "$expected_title" ] ||
+        die "a publikalt Release verzioja vagy cime elter."
+    [ "$published_body" = "$expected_body" ] ||
+        die "a publikalt Release RELEASE erteke vagy leirasa elter."
+    [ "$published_prerelease" = "$expected_prerelease" ] ||
+        die "a publikalt Release tipusa elter."
+    [ "$published_draft" = false ] ||
+        die "a Release piszkozat, nem publikus kiadas."
+    [ "$published_asset_count" = 2 ] ||
+        die "a publikalt Release fajljainak szama elter (elvart: 2)."
+
+    published_archive_digest=$(github_cli api "$release_api" \
+        --jq ".assets[] | select(.name == \"$ARCHIVE_NAME\") | .digest") ||
+        die "a publikalt csomag ellenorzese sikertelen."
+    published_manifest_digest=$(github_cli api "$release_api" \
+        --jq ".assets[] | select(.name == \"$MANIFEST_NAME\") | .digest") ||
+        die "a publikalt manifest ellenorzese sikertelen."
+
+    [ "$published_archive_digest" = "sha256:$EXPECTED_SHA256" ] ||
+        die "a publikalt csomag hianyzik vagy tartalma elter."
+    [ "$published_manifest_digest" = "sha256:$MANIFEST_SHA256" ] ||
+        die "a publikalt manifest hianyzik vagy tartalma elter."
+
+    printf 'A GitHub Release mar letezik, verzioja, RELEASE erteke es tartalma azonos: %s\n' "$TAG"
+    printf 'Nincs teendo. A publikalt kiadas valtozatlan.\n'
+    printf 'https://github.com/%s/releases/tag/%s\n' "$GH_REPO" "$TAG"
+    exit 0
 fi
 
+# New release: create and upload the issued package.
+title="WOL Toolkit $VERSION"
+if [ "$TYPE" = "rc" ]; then
+    github_cli release create "$TAG" --repo "$GH_REPO" --verify-tag --prerelease \
+        --title "$title" --notes "WOL Toolkit $VERSION r$RELEASE"
+else
+    github_cli release create "$TAG" --repo "$GH_REPO" --verify-tag \
+        --title "$title" --notes "WOL Toolkit $VERSION r$RELEASE"
+fi
 asset_digest()
 {
     asset_name=$1
