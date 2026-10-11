@@ -94,6 +94,13 @@ if [ "$1" = api ]; then
             exit 0
             ;;
     esac
+    case "$*" in
+        *"--jq .name") printf 'WOL Toolkit %s\n' "${FAKE_RELEASE_VERSION:-9.8.7-rc1}"; exit 0 ;;
+        *"--jq .body") printf 'WOL Toolkit %s r%s\n' "${FAKE_RELEASE_VERSION:-9.8.7-rc1}" "${FAKE_RELEASE_NUMBER:-20261005}"; exit 0 ;;
+        *"--jq .prerelease") printf '%s\n' "${FAKE_RELEASE_PRERELEASE:-true}"; exit 0 ;;
+        *"--jq .draft") printf '%s\n' "${FAKE_RELEASE_DRAFT:-false}"; exit 0 ;;
+        *"--jq .assets | length") awk 'END { print NR }' "$GH_ASSETS"; exit 0 ;;
+    esac
     asset_name=$(printf '%s\n' "$*" | sed -n 's/.*select(.name == "\([^"]*\)").*/\1/p')
     awk -F '|' -v expected="$asset_name" '$1 == expected { print $2 }' "$GH_ASSETS"
     exit 0
@@ -107,6 +114,10 @@ run_publisher()
     : > "$GH_LOG"
     PATH="$FAKE_BIN:$PATH" GH_LOG="$GH_LOG" GH_ASSETS="$GH_ASSETS" GH_RELEASES="$GH_RELEASES" \
         FAKE_RELEASE_EXISTS="${FAKE_RELEASE_EXISTS:-0}" \
+        FAKE_RELEASE_VERSION="${FAKE_RELEASE_VERSION:-9.8.7-rc1}" \
+        FAKE_RELEASE_NUMBER="${FAKE_RELEASE_NUMBER:-20261005}" \
+        FAKE_RELEASE_PRERELEASE="${FAKE_RELEASE_PRERELEASE:-true}" \
+        FAKE_RELEASE_DRAFT="${FAKE_RELEASE_DRAFT:-false}" \
         sh "$REPO/scripts/publish-package.sh" "$MANIFEST"
 }
 
@@ -166,6 +177,7 @@ RETRY_URL_COUNT=$(printf '%s\n' "$RETRY_OUTPUT" | grep -c "^https://github.com/p
 [ "$RETRY_URL_COUNT" -eq 1 ] && pass "retry prints GitHub URL exactly once" || fail "retry prints GitHub URL exactly once"
 if grep -q "release create" "$GH_LOG"; then fail "retry does not recreate release"; else pass "retry does not recreate release"; fi
 if grep -q "release upload" "$GH_LOG"; then fail "retry does not reupload asset"; else pass "retry does not reupload asset"; fi
+if grep -q "release delete" "$GH_LOG"; then fail "retry does not delete old releases"; else pass "retry does not delete old releases"; fi
 unset FAKE_RELEASE_EXISTS
 
 cp "$MANIFEST" "$MANIFEST.good"
@@ -181,13 +193,25 @@ if grep -q "release create\|release upload" "$GH_LOG"; then fail "remote tag fai
 # Restore the RC tag for the remaining publication tests.
 git -C "$REMOTE_TWO" tag "$TAG" "$COMMIT"
 
-# Existing release without the archive must resume by uploading only the asset.
+# An existing release with missing assets must be rejected without changes.
 FAKE_RELEASE_EXISTS=1
 : > "$GH_ASSETS"
-if run_publisher >/dev/null 2>&1; then pass "existing release without asset resumes successfully"; else fail "existing release without asset resumes successfully"; fi
-if grep -q "release create" "$GH_LOG"; then fail "resume does not recreate existing release"; else pass "resume does not recreate existing release"; fi
-grep -q "release upload $TAG $ARCHIVE" "$GH_LOG" &&
-    pass "resume uploads missing asset" || fail "resume uploads missing asset"
+if run_publisher >/dev/null 2>&1; then fail "missing existing asset is rejected"; else pass "missing existing asset is rejected"; fi
+if grep -Eq "release (create|upload|delete)" "$GH_LOG"; then
+    fail "missing asset causes no release mutation"
+else
+    pass "missing asset causes no release mutation"
+fi
+
+# An existing release with a wrong digest must also remain unchanged.
+printf '%s|sha256:%s\n' "$PACKAGE.tar.gz" "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" >> "$GH_ASSETS"
+printf '%s|sha256:%s\n' "$PACKAGE.release" "$MANIFEST_SHA" >> "$GH_ASSETS"
+if run_publisher >/dev/null 2>&1; then fail "different existing asset is rejected"; else pass "different existing asset is rejected"; fi
+if grep -Eq "release (create|upload|delete)" "$GH_LOG"; then
+    fail "different asset causes no release mutation"
+else
+    pass "different asset causes no release mutation"
+fi
 unset FAKE_RELEASE_EXISTS
 
 # A syntactically valid but wrong COMMIT must be rejected before any GitHub mutation.
@@ -244,7 +268,7 @@ grep -q "release upload $FINAL_TAG $FINAL_ARCHIVE" "$GH_LOG" &&
 # Only the selected release may remain after successful publication.
 : > "$GH_RELEASES"
 printf '%s\n' "v9.8.7-rc1" "v9.8.7-rc2" > "$GH_RELEASES"
-FAKE_RELEASE_EXISTS=1
+FAKE_RELEASE_EXISTS=0
 if run_publisher >/dev/null 2>&1; then
     pass "publishing with older releases succeeds"
 else
