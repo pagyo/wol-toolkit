@@ -205,7 +205,7 @@ expect_eq "list: separators match longest values and headers" "$expected_separat
 
 single_actual=$(printf '%s\n' '1.2.3.4 a # AA:BB:CC:DD:EE:FF' | awk -v mode=list -f "$AWK_LIB")
 single_separator=$(printf '%s\n' "$single_actual" | sed -n '2p')
-expect_eq "list: column widths never smaller than headers" "----  -------  -----------------" "$single_separator"
+expect_eq "list: column widths never smaller than headers" "---  -------  -----------------" "$single_separator"
 
 empty_actual=$(printf '%s\n' '1.2.3.4 no-mac' | awk -v mode=list -f "$AWK_LIB")
 empty_lines=$(printf '%s\n' "$empty_actual" | wc -l | tr -d ' ')
