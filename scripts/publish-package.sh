@@ -217,71 +217,25 @@ ensure_asset()
 ensure_asset "$ARCHIVE" "$ARCHIVE_NAME" "$EXPECTED_SHA256"
 ensure_asset "$MANIFEST" "$MANIFEST_NAME" "$MANIFEST_SHA256"
 
+# Keep exactly one visible GitHub Release after successful publication.
+# Never delete the old release until both new assets have been verified.
 cleanup_superseded_releases()
 {
-    current_major=$(printf '%s\n' "$VERSION" | awk -F '[.-]' '{ print $1 + 0 }')
-    current_minor=$(printf '%s\n' "$VERSION" | awk -F '[.-]' '{ print $2 + 0 }')
-    current_patch=$(printf '%s\n' "$VERSION" | awk -F '[.-]' '{ print $3 + 0 }')
+    release_list=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name') ||
+        die "nem sikerult lekerdezni a GitHub Release-eket; regi kiadas nem torlodott."
 
-    if [ "$TYPE" = "rc" ]; then
-        current_rc=$(printf '%s\n' "$VERSION" | sed -n 's/^[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*-rc\([1-9][0-9]*\)$/\1/p')
-        [ -n "$current_rc" ] || die "ervenytelen RC verzio: $VERSION"
-    fi
-
-    gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name' |
     while IFS= read -r old_tag; do
         [ -n "$old_tag" ] || continue
         [ "$old_tag" != "$TAG" ] || continue
-
-        old_fields=$(printf '%s\n' "$old_tag" | awk '
-            /^v[0-9]+\.[0-9]+\.[0-9]+-rc[1-9][0-9]*$/ {
-                value = $0
-                sub(/^v/, "", value)
-                split(value, part, /[.-]/)
-                sub(/^rc/, "", part[4])
-                printf "%d %d %d %d\n", part[1], part[2], part[3], part[4]
-                next
-            }
-            /^v[0-9]+\.[0-9]+\.[0-9]+$/ {
-                value = $0
-                sub(/^v/, "", value)
-                split(value, part, /\./)
-                printf "%d %d %d\n", part[1], part[2], part[3]
-            }')
-        [ -n "$old_fields" ] || continue
-
-        set -- $old_fields
-        old_major=$1
-        old_minor=$2
-        old_patch=$3
-        old_rc=${4:-}
-
-        [ "$old_major" -eq "$current_major" ] || continue
-        [ "$old_minor" -eq "$current_minor" ] || continue
-
-        if [ "$TYPE" = "rc" ]; then
-            [ "$old_patch" -eq "$current_patch" ] || continue
-            [ -n "$old_rc" ] || continue
-            [ "$old_rc" -lt "$current_rc" ] || continue
-            printf 'Korabbi RC GitHub Release torlese: %s\n' "$old_tag"
-            gh release delete "$old_tag" --repo "$GH_REPO" --yes
-            continue
-        fi
-
-        if [ -n "$old_rc" ]; then
-            [ "$old_patch" -le "$current_patch" ] || continue
-            printf 'Felulirt RC GitHub Release torlese: %s\n' "$old_tag"
-            gh release delete "$old_tag" --repo "$GH_REPO" --yes
-        else
-            [ "$old_patch" -lt "$current_patch" ] || continue
-            printf 'Korabbi final GitHub Release torlese: %s\n' "$old_tag"
-            gh release delete "$old_tag" --repo "$GH_REPO" --yes
-        fi
-    done
+        printf 'Korabbi GitHub Release torlese: %s\n' "$old_tag"
+        gh release delete "$old_tag" --repo "$GH_REPO" --yes ||
+            die "a korabbi GitHub Release torlese sikertelen: $old_tag"
+    done <<EOF
+$release_list
+EOF
 }
 
-# Preserve historical releases and assets for auditability and reproducibility.
-# No automatic deletion of older RCs or final releases.
+cleanup_superseded_releases
 
 printf '\nGitHub publikacio kesz.\n'
 printf 'Release : %s\n' "$TAG"
