@@ -385,8 +385,8 @@ git -C "$TEST_REPO" remote set-url --add --push origin "$REMOTE_TWO"
 
 # Final package follows the same release transaction as an RC: VERSION and
 # RELEASE metadata are embedded, the final tag is created, and that exact tag is
-# automatically published to every configured push repository. Only the main
-# branch remains a manual push.
+# automatically published to every configured push repository, including
+# the release metadata commit on main.
 FINAL_PACKAGE="wol-toolkit-$TEST_VERSION-r$TODAY"
 FINAL_ARCHIVE="$TEST_REPO/dist/$FINAL_PACKAGE.tar.gz"
 if FINAL_OUTPUT=$(WOL_SKIP_PACKAGE_TEST=1 sh "$TEST_REPO/scripts/build-package.sh" --final 2>&1); then
@@ -439,11 +439,11 @@ FINAL_HEAD=$(git -C "$TEST_REPO" rev-parse HEAD)
     pass "final build publishes final tag to every push repository" ||
     fail "final build publishes final tag to every push repository"
 case "$FINAL_OUTPUT" in
-    *"A main ág pusholása nem történt."*"A release tag automatikusan publikálódott"*)
-        pass "final output reports automatic tag publication without main push"
+    *"A main ág szinkronizálva lett a release-committal."*"A release tag automatikusan publikálódott"*)
+        pass "final output reports main and tag publication"
         ;;
     *)
-        fail "final output reports automatic tag publication without main push"
+        fail "final output reports main and tag publication"
         ;;
 esac
 
