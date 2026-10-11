@@ -90,6 +90,9 @@ prepare_test_repository()
     TEST_REPO="$TEST_ROOT/repo"
 
     git clone -q "$BASE" "$TEST_REPO" || exit 1
+    # The developer may be on a feature branch; the builder expects main.
+    # Rename only the isolated test clone branch, never the developer branch.
+    git -C "$TEST_REPO" branch -M main || exit 1
     git -C "$TEST_REPO" config user.name "WOL Toolkit Tests"
     git -C "$TEST_REPO" config user.email "wol-toolkit-tests@example.invalid"
 
