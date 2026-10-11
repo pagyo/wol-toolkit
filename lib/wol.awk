@@ -148,8 +148,10 @@ BEGIN {
     }
 
     if (mode == "list") {
-        printf "%-18s %-16s %s\n", "GEP", "IP", "ETHERNET MAC"
-        printf "%-18s %-16s %s\n", "------------------", "----------------", "-----------------"
+        host_width = length("GEP")
+        ip_width = length("IP")
+        mac_width = length("ETHERNET MAC")
+        host_count = 0
     }
 
     mac_re = "[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]:[0-9A-Fa-f][0-9A-Fa-f]"
@@ -197,7 +199,29 @@ NF < 2 { next }
 
         if (mode == "complete")
             print primary_host_name
-        else
-            printf "%-18s %-16s %s\n", primary_host_name, ip_address, ethernet_mac
+        else {
+            host_count++
+            hosts[host_count] = primary_host_name
+            ips[host_count] = ip_address
+            macs[host_count] = ethernet_mac
+            if (length(primary_host_name) > host_width) host_width = length(primary_host_name)
+            if (length(ip_address) > ip_width) ip_width = length(ip_address)
+            if (length(ethernet_mac) > mac_width) mac_width = length(ethernet_mac)
+        }
     }
+}
+
+function repeat_dash(count,    result, j) {
+    result = ""
+    for (j = 0; j < count; j++) result = result "-"
+    return result
+}
+
+# Render the table after determining column widths from all rows.
+END {
+    if (mode != "list") exit
+    printf "%-*s  %-*s  %s\n", host_width, "GEP", ip_width, "IP", "ETHERNET MAC"
+    printf "%s  %s  %s\n", repeat_dash(host_width), repeat_dash(ip_width), repeat_dash(mac_width)
+    for (i = 1; i <= host_count; i++)
+        printf "%-*s  %-*s  %s\n", host_width, hosts[i], ip_width, ips[i], macs[i]
 }
