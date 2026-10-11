@@ -252,7 +252,7 @@ else
 fi
 grep -q "release delete v9.8.7-rc2" "$GH_LOG" &&
     pass "older release is deleted" || fail "older release is deleted"
-if grep -q "release delete $FINAL_TAG" "$GH_LOG"; then
+if grep -F "release delete $FINAL_TAG --repo " "$GH_LOG" >/dev/null; then
     fail "selected release is preserved"
 else
     pass "selected release is preserved"
