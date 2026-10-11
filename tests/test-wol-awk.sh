@@ -150,15 +150,15 @@ EOF
 expect_eq "complete mode preserves current public behavior"     "$expected_completion"     "$(run_complete)"
 
 expected_list=$(cat <<'EOF'
-GEP               IP            ETHERNET MAC
-----------------  ------------  -----------------
-desktop           192.0.2.10    AA:BB:CC:DD:EE:01
-laptop            192.0.2.11    BB:CC:DD:EE:FF:03
-nas               192.0.2.12    BB:CC:DD:EE:FF:04
-mixedcase         192.0.2.14    CC:DD:EE:FF:00:07
-comma-prefix      192.0.2.15    DD:EE:FF:00:11:09
-semicolon-prefix  192.0.2.16    EE:FF:00:11:22:0B
-ethernet-first    192.0.2.17    FF:00:11:22:33:0C
+GEP               IP          ETHERNET MAC
+----------------  ----------  -----------------
+desktop           192.0.2.10  AA:BB:CC:DD:EE:01
+laptop            192.0.2.11  BB:CC:DD:EE:FF:03
+nas               192.0.2.12  BB:CC:DD:EE:FF:04
+mixedcase         192.0.2.14  CC:DD:EE:FF:00:07
+comma-prefix      192.0.2.15  DD:EE:FF:00:11:09
+semicolon-prefix  192.0.2.16  EE:FF:00:11:22:0B
+ethernet-first    192.0.2.17  FF:00:11:22:33:0C
 EOF
 )
 expect_eq "list mode uses dynamic column widths" "$expected_list" "$(list_hosts)"
@@ -199,7 +199,7 @@ ten
 EOF
 )
 expect_eq "list: equal IPs retain input order" "$expected_names" "$sorted_names"
-expected_separators="--------------  -------------  -----------------"
+expected_separators="-------------  -------------  -----------------"
 actual_separators=$(printf '%s\n' "$sorted_actual" | sed -n '2p')
 expect_eq "list: separators match longest values and headers" "$expected_separators" "$actual_separators"
 
