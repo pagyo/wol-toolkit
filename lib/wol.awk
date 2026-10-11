@@ -148,9 +148,14 @@ BEGIN {
     }
 
     if (mode == "list") {
-        host_width = length("GEP")
-        ip_width = length("IP")
-        mac_width = length("ETHERNET MAC")
+        # Column headings are initialized once and treated as constants.
+        HEADER_HOST = "GEP"
+        HEADER_IP = "IP"
+        HEADER_MAC = "ETHERNET MAC"
+
+        host_width = length(HEADER_HOST)
+        ip_width = length(HEADER_IP)
+        mac_width = length(HEADER_MAC)
         host_count = 0
     }
 
@@ -251,7 +256,7 @@ function sort_hosts_by_ip(    i, j, h, ip, mac) {
 # Render the table after determining column widths from all rows.
 END {
     if (mode != "list") exit
-    printf "%-*s  %-*s  %s\n", host_width, "GEP", ip_width, "IP", "ETHERNET MAC"
+    printf "%-*s  %-*s  %s\n", host_width, HEADER_HOST, ip_width, HEADER_IP, HEADER_MAC
     printf "%s  %s  %s\n", repeat_dash(host_width), repeat_dash(ip_width), repeat_dash(mac_width)
     sort_hosts_by_ip()
     for (i = 1; i <= host_count; i++)
