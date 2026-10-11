@@ -74,6 +74,11 @@ ensure_git_repository()
 #
 ensure_clean_tracked_worktree()
 {
+    untracked_package=$(git -C "$BASE" ls-files --others --exclude-standard -- bin lib bash_completion install.sh uninstall.sh README.md LICENSE VERSION) || exit 1
+    if [ -n "$untracked_package" ]; then
+        printf "HIBA: követetlen csomagforrások vannak:\n%s\n" "$untracked_package" >&2
+        exit 1
+    fi
     git -C "$BASE" diff --quiet -- &&
     git -C "$BASE" diff --cached --quiet -- &&
         return 0
@@ -274,6 +279,43 @@ next_rc_number()
 }
 
 ##
+# Only a changed release payload can receive another RC number.
+# Compare tracked package paths, including additions, deletions and executable
+# bits. RELEASE and RELEASE_TAG are deliberately excluded: they are generated
+# release metadata, not reasons to increment the RC.
+#
+ensure_rc_payload_changed()
+{
+    [ "$MODE" = "rc" ] || return 0
+    load_remote_release_tags
+    latest_rc=$(awk -v prefix="refs/tags/v$VERSION-rc" '
+        index($2, prefix) == 1 {
+            n = substr($2, length(prefix) + 1)
+            if (n ~ /^[1-9][0-9]*$/ && n + 0 > max) max = n + 0
+        }
+        END { if (max > 0) print max }
+    ' "$REMOTE_RELEASE_TAGS")
+    rm -f "$REMOTE_RELEASE_TAGS"
+    [ -n "$latest_rc" ] || return 0
+
+    previous_tag="v$VERSION-rc$latest_rc"
+    git -C "$BASE" rev-parse -q --verify "refs/tags/$previous_tag^{}" >/dev/null 2>&1 || {
+        printf 'HIBA: a korábbi RC tag helyben hiányzik: %s\n' "$previous_tag" >&2
+        exit 1
+    }
+    git -C "$BASE" merge-base --is-ancestor "$previous_tag" HEAD || {
+        printf 'HIBA: a korábbi RC nem őse a HEAD-nek: %s\n' "$previous_tag" >&2
+        exit 1
+    }
+    if git -C "$BASE" diff --quiet "$previous_tag" HEAD -- \
+        bin lib bash_completion install.sh uninstall.sh README.md LICENSE VERSION; then
+        printf 'Nincs kiadásreleváns változás %s óta. Nem készül új RC.\n' "$previous_tag"
+        exit 0
+    fi
+    printf 'Kiadásreleváns változás található %s óta.\n' "$previous_tag"
+}
+
+##
 # Selects release-candidate or final build mode.
 #
 # Globals:
@@ -407,6 +449,7 @@ ensure_clean_tracked_worktree
 ensure_source_published
 read_version
 choose_mode
+ensure_rc_payload_changed
 prepare_package_identity
 confirm_build "${1:-}"
 
@@ -456,24 +499,15 @@ fi
 printf '%s\n' "$RELEASE" > "$BASE/RELEASE"
 
 rm -rf "$STAGE_ROOT"
-mkdir -p "$STAGE_DIR/bin" "$STAGE_DIR/lib" "$STAGE_DIR/bash_completion"
+mkdir -p "$STAGE_DIR"
 
-cp "$BASE/bin/wol.sh" "$STAGE_DIR/bin/wol.sh"
-cp "$BASE/lib/wol.awk" "$STAGE_DIR/lib/wol.awk"
-cp "$BASE/lib/network.awk" "$STAGE_DIR/lib/network.awk"
-cp "$BASE/lib/install-common.sh" "$STAGE_DIR/lib/install-common.sh"
-cp "$BASE/bash_completion/wol" "$STAGE_DIR/bash_completion/wol"
-cp "$BASE/install.sh" "$STAGE_DIR/install.sh"
-cp "$BASE/uninstall.sh" "$STAGE_DIR/uninstall.sh"
+# Git archive excludes untracked and ignored files and automatically includes
+# newly committed files in the release directories.
+git -C "$BASE" archive HEAD -- bin lib bash_completion install.sh uninstall.sh README.md LICENSE |
+    tar -xf - -C "$STAGE_DIR"
 printf '%s\n' "$PACKAGE_VERSION" > "$STAGE_DIR/VERSION"
 cp "$BASE/RELEASE" "$STAGE_DIR/RELEASE"
-cp "$BASE/README.md" "$STAGE_DIR/README.md"
-cp "$BASE/LICENSE" "$STAGE_DIR/LICENSE"
-
-chmod 755 "$STAGE_DIR/bin/wol.sh" "$STAGE_DIR/lib/wol.awk" \
-    "$STAGE_DIR/lib/network.awk" "$STAGE_DIR/install.sh" "$STAGE_DIR/uninstall.sh"
-chmod 644 "$STAGE_DIR/lib/install-common.sh" "$STAGE_DIR/bash_completion/wol" \
-    "$STAGE_DIR/VERSION" "$STAGE_DIR/RELEASE" "$STAGE_DIR/README.md" "$STAGE_DIR/LICENSE"
+chmod 644 "$STAGE_DIR/VERSION" "$STAGE_DIR/RELEASE"
 
 mkdir -p "$DIST_DIR"
 rm -f "$ARCHIVE"
@@ -500,11 +534,12 @@ record_local_release()
 {
     RELEASE_COMMITTED="no"
 
-    if ! git -C "$BASE" diff --quiet -- RELEASE; then
-        git -C "$BASE" add -- RELEASE
-        git -C "$BASE" commit -m "release: $PLANNED_TAG"
-        RELEASE_COMMITTED="yes"
-    fi
+    # Each actual release gets its own meaningful metadata commit even when
+    # two RCs are built on the same date.
+    printf '%s\n' "$PLANNED_TAG" > "$BASE/RELEASE_TAG"
+    git -C "$BASE" add -- RELEASE RELEASE_TAG
+    git -C "$BASE" commit -m "release: $PLANNED_TAG"
+    RELEASE_COMMITTED="yes"
 
     if [ "$LOCAL_TAG_REPLACE" = "yes" ]; then
         git -C "$BASE" tag -d "$PLANNED_TAG" >/dev/null
@@ -517,6 +552,14 @@ record_local_release
 publish_release_tag()
 {
     publish_urls=$(push_urls)
+    # The release metadata commit must be reachable from every main before
+    # its tag is advertised. A partial push is a hard error to repair manually.
+    while IFS= read -r publish_url; do
+        [ -n "$publish_url" ] || continue
+        git -C "$BASE" push "$publish_url" HEAD:refs/heads/main
+    done <<EOF
+$publish_urls
+EOF
     while IFS= read -r publish_url; do
         [ -n "$publish_url" ] || continue
         git -C "$BASE" push "$publish_url" "$PLANNED_TAG"
@@ -585,7 +628,7 @@ if [ "$LOCAL_TAG_REPLACE" = "yes" ]; then
 else
     printf 'Git tag készült: %s\n\n' "$PLANNED_TAG"
 fi
-printf 'A main ág pusholása nem történt.\n'
+printf 'A main ág szinkronizálva lett a release-committal.\n'
 printf 'A release tag automatikusan publikálódott minden beállított push repositoryba: %s\n\n' "$PLANNED_TAG"
 printf 'A csomag tartalma ezzel a paranccsal ellenőrizhető:\n'
 printf 'tar -tzf "%s"\n' "$ARCHIVE"
