@@ -295,7 +295,6 @@ ensure_rc_payload_changed()
         }
         END { if (max > 0) print max }
     ' "$REMOTE_RELEASE_TAGS")
-    rm -f "$REMOTE_RELEASE_TAGS"
     # A published final release closes the version: no later RC is valid.
     final_remote_oid=$(remote_release_tag_oid "v$VERSION")
     if [ -n "$final_remote_oid" ]; then
@@ -303,6 +302,7 @@ ensure_rc_payload_changed()
         printf 'HIBA: a v%s vegleges kiadas mar letezik; uj RC nem keszulhet.\n' "$VERSION" >&2
         exit 1
     fi
+    rm -f "$REMOTE_RELEASE_TAGS"
     [ -n "$latest_rc" ] || return 0
 
     previous_tag="v$VERSION-rc$latest_rc"
