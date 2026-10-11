@@ -150,18 +150,66 @@ EOF
 expect_eq "complete mode preserves current public behavior"     "$expected_completion"     "$(run_complete)"
 
 expected_list=$(cat <<'EOF'
-GEP                IP               ETHERNET MAC
------------------- ---------------- -----------------
-desktop            192.0.2.10       AA:BB:CC:DD:EE:01
-laptop             192.0.2.11       BB:CC:DD:EE:FF:03
-nas                192.0.2.12       BB:CC:DD:EE:FF:04
-mixedcase          192.0.2.14       CC:DD:EE:FF:00:07
-comma-prefix       192.0.2.15       DD:EE:FF:00:11:09
-semicolon-prefix   192.0.2.16       EE:FF:00:11:22:0B
-ethernet-first     192.0.2.17       FF:00:11:22:33:0C
+GEP               IP            ETHERNET MAC
+----------------  ------------  -----------------
+desktop           192.0.2.10    AA:BB:CC:DD:EE:01
+laptop            192.0.2.11    BB:CC:DD:EE:FF:03
+nas               192.0.2.12    BB:CC:DD:EE:FF:04
+mixedcase         192.0.2.14    CC:DD:EE:FF:00:07
+comma-prefix      192.0.2.15    DD:EE:FF:00:11:09
+semicolon-prefix  192.0.2.16    EE:FF:00:11:22:0B
+ethernet-first    192.0.2.17    FF:00:11:22:33:0C
 EOF
 )
-expect_eq "list mode preserves current formatted output"     "$expected_list"     "$(list_hosts)"
+expect_eq "list mode uses dynamic column widths" "$expected_list" "$(list_hosts)"
+
+# Exercise numeric ordering, subnet grouping, stable ties, and header minimums.
+sorted_fixture=$(cat <<'EOF'
+192.168.2.10 ten # AA:00:00:00:00:10
+10.0.0.100 hundred # AA:00:00:00:00:64
+192.168.1.9 nine # AA:00:00:00:00:09
+10.0.0.9 first-nine # AA:00:00:00:00:09
+10.0.0.9 second-nine # AA:00:00:00:00:19
+192.168.1.100 long-hostname # AA:00:00:00:00:65
+192.168.2.2 two # AA:00:00:00:00:02
+EOF
+)
+sorted_actual=$(printf '%s\n' "$sorted_fixture" | awk -v mode=list -f "$AWK_LIB")
+sorted_ips=$(printf '%s\n' "$sorted_actual" | awk 'NR > 2 { print $2 }')
+expected_ips=$(cat <<'EOF'
+10.0.0.9
+10.0.0.9
+10.0.0.100
+192.168.1.9
+192.168.1.100
+192.168.2.2
+192.168.2.10
+EOF
+)
+expect_eq "list: numeric IPv4 sorting across address ranges" "$expected_ips" "$sorted_ips"
+sorted_names=$(printf '%s\n' "$sorted_actual" | awk 'NR > 2 { print $1 }')
+expected_names=$(cat <<'EOF'
+first-nine
+second-nine
+hundred
+nine
+long-hostname
+two
+ten
+EOF
+)
+expect_eq "list: equal IPs retain input order" "$expected_names" "$sorted_names"
+expected_separators="--------------  -------------  -----------------"
+actual_separators=$(printf '%s\n' "$sorted_actual" | sed -n '2p')
+expect_eq "list: separators match longest values and headers" "$expected_separators" "$actual_separators"
+
+single_actual=$(printf '%s\n' '1.2.3.4 a # AA:BB:CC:DD:EE:FF' | awk -v mode=list -f "$AWK_LIB")
+single_separator=$(printf '%s\n' "$single_actual" | sed -n '2p')
+expect_eq "list: column widths never smaller than headers" "----  -------  -----------------" "$single_separator"
+
+empty_actual=$(printf '%s\n' '1.2.3.4 no-mac' | awk -v mode=list -f "$AWK_LIB")
+empty_lines=$(printf '%s\n' "$empty_actual" | wc -l | tr -d ' ')
+expect_eq "list: empty fixture produces only headers" "2" "$empty_lines"
 
 printf '\nResult: %s passed, %s failed\n' "$PASS" "$FAIL"
 
