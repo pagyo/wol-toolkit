@@ -217,6 +217,8 @@ git -C "$TEST_REPO" tag -d "v$TEST_VERSION-rc1" >/dev/null 2>&1 || true
 git -C "$REMOTE_ONE" update-ref -d "refs/tags/v$TEST_VERSION-rc1"
 git -C "$REMOTE_TWO" update-ref -d "refs/tags/v$TEST_VERSION-rc1"
 git -C "$TEST_REPO" reset -q --hard "$PROBE_HEAD"
+git -C "$TEST_REPO" push -q --force "$REMOTE_ONE" "$PROBE_HEAD:refs/heads/main"
+git -C "$TEST_REPO" push -q --force "$REMOTE_TWO" "$PROBE_HEAD:refs/heads/main"
 rm -rf "$TEST_REPO/dist"
 
 # No RC tags yet: rc1 is built, RELEASE is committed, and the local tag is created.
